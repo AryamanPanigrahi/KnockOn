@@ -1,4 +1,4 @@
-# Findings so far (M6)
+# Findings so far (M6 and M7)
 
 Everything here is true **in this model, with the guesses in [ASSUMPTIONS.md](ASSUMPTIONS.md)**.
 Goods trains and faults are synthetic. Passenger trains come from the 2016 timetable.
@@ -55,6 +55,49 @@ Two reasons for caution:
   The model does not explain the padding, so H1's second half ("padded to hide the queue") has
   no support here. It is not disproved either.
 
+## 4. Which dispatching rule loses the least time, and who pays?
+
+**It depends on what a passenger minute is worth.** Both directions together, same 30 days for
+every rule. The last three columns are the average delay when one passenger-train minute counts
+as 1, 3 or 10 goods minutes; the best is in bold.
+
+| Rule | Passenger delay | Goods delay | Weight 1 | Weight 3 | Weight 10 |
+|---|---|---|---|---|---|
+| Passenger first (baseline) | 8.2 | 53.2 | 43.0 | 32.2 | 19.7 |
+| First come, first served | 38.5 | 14.7 | **20.1** | 25.9 | 32.5 |
+| Speed groups | 45.2 | 18.3 | 24.4 | 30.9 | 38.3 |
+| Goods first 22:00-06:00 | 26.3 | 33.5 | 31.9 | 30.2 | 28.2 |
+| Goods first 10:00-18:00 | 13.0 | 49.3 | 41.1 | 32.3 | 22.2 |
+| Least total delay, weight 1 | 36.6 | 19.6 | 23.4 | 27.5 | 32.2 |
+| Least total delay, weight 3 | 17.6 | 27.2 | 25.0 | **22.7** | 20.0 |
+| Least total delay, weight 10 | 13.0 | 33.8 | 29.1 | 24.1 | **18.3** |
+
+The scores are good to about ±1 minute. The bold rules win clearly on paired days, also when
+early trains count as 0 instead of as a gain.
+
+![Trade-off](experiments/results/rules.png)
+
+**Who pays, compared with passenger first** (minutes per train, + is a loss):
+
+| Rule | Express | Stopping passenger | Goods |
+|---|---|---|---|
+| First come, first served | +34.9 | -3.0 | -38.5 |
+| Goods first 22:00-06:00 | +20.3 | +2.3 | -19.7 |
+| Least total delay, weight 3 | +10.8 | -1.4 | -26.0 |
+| Least total delay, weight 10 | +5.6 | -1.0 | -19.4 |
+
+- **Express trains pay under every alternative to passenger first.** No rule is better for all.
+- **Goods priority at night is not the answer here.** Least total delay with weight 3 or 10 is
+  better for passengers and as good or better for goods (within the margin). Many expresses run at night. The midday
+  window hurts them less, but then helps goods trains little.
+- **Speed groups did worst for passengers**, but this is one simple version of the idea.
+- **The winner changes with the guesses** (nine variants, 10 days each). With 40 goods trains a
+  day, passenger first is best at weights 3 and 10. At weight 3, least total delay (3 or 10) won
+  the other eight. At weight 10 it won five, and passenger first three, two of them too close to call.
+- **There is room for improvement.** At weight 1, least total delay loses to first come, first
+  served (23.4 against 20.1), although total delay is what it tries to minimise. It judges one
+  station at a time. Planning ahead (M8) could do better, but by how much is unknown.
+
 ## Limits
 
 - The real gap between arrivals at DDU is unknown, and it decides the answer to H1.
@@ -64,4 +107,5 @@ Two reasons for caution:
 - "Where a wait started" follows the train to blame, step by step, and picks the longest overlap
   when there are several. It is a guide; the easing test is the evidence.
 
-To reproduce: `python experiments/choke_points.py`, then again with `--fcfs`.
+To reproduce: `python experiments/choke_points.py`, then again with `--fcfs`;
+`python experiments/compare_rules.py`, then again with `--sensitivity`.

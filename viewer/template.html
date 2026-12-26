@@ -423,8 +423,9 @@ addEventListener("resize", drawAll);
 $("about").textContent = "2016 passenger trains"
   + (DATA.goods ? ` and ${DATA.goods} synthetic goods trains a day each way (${DATA.goods_speed} km/h)` : ", no goods trains")
   + (DATA.faults ? ", with random faults. " : ", no faults. ")
-  + { fcfs: "Rule: first come, first served.", timetable_order: "Rule: keep the planned order.",
+  + ({ fcfs: "Rule: first come, first served.", timetable_order: "Rule: keep the planned order.",
       passenger_first: "Rule: passenger trains first." }[DATA.policy]
+      ?? `Rule: ${DATA.policy.replace(":", " ").replaceAll("_", " ")}.`)
   + ` Trains at least ${DATA.headway} minutes apart. Random day ${DATA.seed}.`;
 drawAll();
 </script>

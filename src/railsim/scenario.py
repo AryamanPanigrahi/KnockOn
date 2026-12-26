@@ -8,7 +8,14 @@ from railsim.corridor import KM, fast_run_times, make_corridor, make_trains, pic
 from railsim.faults import add_blocks, add_faults
 from railsim.freight import make_goods
 from railsim.model import Corridor, Policy, Train
-from railsim.policies import fcfs, passenger_first, timetable_order
+from railsim.policies import (
+    fcfs,
+    least_total_delay,
+    night_freight,
+    passenger_first,
+    speed_grouping,
+    timetable_order,
+)
 
 
 @dataclass(frozen=True)
@@ -55,14 +62,34 @@ def build(
     return corridor, trains
 
 
-POLICIES = ("passenger_first", "fcfs", "timetable_order")
+# Some rules have settings after a colon: hours, minutes of patience, or how many
+# goods minutes one passenger minute is worth.
+POLICIES = (
+    "passenger_first",
+    "fcfs",
+    "speed_grouping:5",
+    "night_freight:22-6",
+    "night_freight:10-18",
+    "least_total_delay:1",
+    "least_total_delay:3",
+    "least_total_delay:10",
+    "timetable_order",
+)
 
 
 def make_policy(name: str, corridor: Corridor, trains: list[Train]) -> Policy:
-    if name == "passenger_first":
+    kind, _, setting = name.partition(":")
+    if kind == "passenger_first":
         return passenger_first(trains, corridor.headway)
-    if name == "timetable_order":
+    if kind == "timetable_order":
         return timetable_order(trains)
-    if name == "fcfs":
+    if kind == "fcfs":
         return fcfs
+    if kind == "speed_grouping":
+        return speed_grouping(trains, int(setting))
+    if kind == "night_freight":
+        first, last = setting.split("-")
+        return night_freight(trains, corridor.headway, int(first), int(last))
+    if kind == "least_total_delay":
+        return least_total_delay(trains, corridor.headway, int(setting), corridor.stop_loss)
     raise ValueError(f"Unknown policy: {name}")

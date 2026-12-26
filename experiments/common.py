@@ -42,8 +42,11 @@ def run_jobs(function: Callable, jobs: list[tuple]) -> list:
 
 
 def interval(values: pd.Series) -> float:
-    """Half the width of a 95% confidence interval for the mean."""
-    return 1.96 * values.std() / math.sqrt(len(values))
+    """Half the width of a 95% confidence interval for the mean (Student's t)."""
+    n = len(values)
+    # Few days need a wider interval. Good to 1% from 8 days up.
+    t = 1.96 + 2.37 / (n - 1) + 2.8 / (n - 1) ** 2
+    return t * values.std() / math.sqrt(n)
 
 
 def tidy_axis(ax: plt.Axes) -> None:

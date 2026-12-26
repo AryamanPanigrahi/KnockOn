@@ -49,6 +49,17 @@ Goods trains use no platform: they are assumed to run straight into a yard that 
 | Slow running on one segment | 5% of trains, 5 to 15 min | 2 to 10% |
 | Segment closed | Every second day in each direction, 20 to 60 min | 0 to 1 a day |
 
+## Dispatching rules (M7)
+
+| Assumption | Value | Reason | Plausible range |
+|---|---|---|---|
+| Worth of a passenger-train minute | 1, 3 and 10 goods minutes | A choice, not a fact, so all three are reported | 1 to 10 or more |
+| Goods priority windows | 22:00-06:00 and 10:00-18:00 | The original idea, and the hours when few passenger trains enter | any |
+| Patience of speed groups | 5 min per station | 3 and 5 did about equally well on four trial days that are not in the results; 10 and 15 did worse at 140 goods trains | 3 to 15 min |
+| How far back least total delay looks | 60 min | Enough to see the queue behind a train; not tuned | 30 to 120 min |
+
+Changing the priority window does not change when goods trains run: they still enter all day.
+
 ## How much the guesses matter (M5, `python experiments/saturation.py --sensitivity`)
 
 - **Where the corridor saturates depends on the gaps between trains.** The gap between arrivals
