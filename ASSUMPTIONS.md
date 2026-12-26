@@ -49,6 +49,18 @@ Goods trains use no platform: they are assumed to run straight into a yard that 
 | Slow running on one segment | 5% of trains, 5 to 15 min | 2 to 10% |
 | Segment closed | Every second day in each direction, 20 to 60 min | 0 to 1 a day |
 
+## How much the guesses matter (M5, `python experiments/saturation.py --sensitivity`)
+
+- **Where the corridor saturates depends on the gaps between trains.** The gap between arrivals
+  at DDU sets a hard limit: 288 trains a day at 5 min, 180 at 8 min. The simulated bend sits
+  just below the limit, so it mostly reflects that guess. It is not a measured capacity.
+- **Passenger-first costs more total delay than first come, first served once goods traffic is
+  heavy.** That held in all 11 variants tested. The crossover was between 0 and 57 goods
+  trains a day towards DDU, depending on the variant.
+- "Total delay" counts every train equally and counts early arrival as a gain.
+- Above the limit the queue grows every day, so the delay there depends on how many days are
+  simulated (3) and has no meaning of its own.
+
 ## Measured on OpenStreetMap (extract of 2026-12-26, (c) OpenStreetMap contributors, ODbL)
 
 - **Distances:** Sasaram to DDU is 102.3 km along the track. Station positions are in `corridor.py`.

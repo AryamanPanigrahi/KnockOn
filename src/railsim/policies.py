@@ -48,9 +48,23 @@ def passenger_first(trains: list[Train], headway: int) -> Policy:
         level: [train for train in in_order if rank(train) > level] for level in range(3)
     }
 
+    # Many goods trains in one queue ask the same question. Remember the answers
+    # until the engine shows us a new state.
+    latest: State | None = None
+    answers: dict[tuple[int, int, int], str | None] = {}
+
     def policy(state: State, name: str) -> str | None:
-        train = by_name[name]
-        segment = state.reached[name]
+        nonlocal latest
+        if state is not latest:
+            latest = state
+            answers.clear()
+        train, segment = by_name[name], state.reached[name]
+        question = (segment, rank(train), train.run_times[segment])
+        if question not in answers:
+            answers[question] = decide(state, train, segment)
+        return answers[question]
+
+    def decide(state: State, train: Train, segment: int) -> str | None:
         my_arrival = state.now + train.run_times[segment]
         for other in above[rank(train)]:
             if other.planned[0] >= my_arrival + headway:

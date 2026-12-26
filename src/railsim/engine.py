@@ -83,6 +83,7 @@ class _Simulation:
             raise ValueError("Train names must be unique")
 
         self.now = 0
+        self.view: State | None = None
         self.last_station = len(corridor.stations) - 1
         self.reached = {name: -1 for name in self.trains}
         self.entered = {name: -1 for name in self.trains}
@@ -110,6 +111,7 @@ class _Simulation:
             # Part 1: note everything that happens this minute.
             events = self.queue.pop_next_minute()
             self.now = events[0].time
+            self.view = None
             for event in events:
                 if event.kind == "ready":
                     self._enter_corridor(event.train)
@@ -151,13 +153,7 @@ class _Simulation:
 
         # 1. The policy. Being held needs a track others can pass; if there is
         #    no loop for this train, the policy is ignored.
-        state = State(
-            self.now,
-            MappingProxyType(self.reached),
-            MappingProxyType(self.entered),
-            MappingProxyType(self.since),
-        )
-        hold_for = self.policy(state, name)
+        hold_for = self.policy(self._view(), name)
         if hold_for and self._move_clear_of_main(name):
             return "held_for_overtake", hold_for, None
 
@@ -182,6 +178,17 @@ class _Simulation:
             if minute + self.corridor.headway > self.now:
                 return "headway", last, minute + self.corridor.headway
         return GO
+
+    def _view(self) -> State:
+        """What the policy sees. The same object is reused until something changes."""
+        if self.view is None:
+            self.view = State(
+                self.now,
+                MappingProxyType(self.reached),
+                MappingProxyType(self.entered),
+                MappingProxyType(self.since),
+            )
+        return self.view
 
     def _move_clear_of_main(self, name: str) -> bool:
         """Put the train in a loop if it is not in one. False if it cannot be."""
@@ -230,6 +237,7 @@ class _Simulation:
             self._log(name, self._segment_name(segment), arrives, arrives + slow, "own_fault", None)
             arrives += slow
 
+        self.view = None
         self.entered[name] = segment
         self.since[name] = self.now
         self.on_segment[segment].append(name)
@@ -290,6 +298,7 @@ class _Simulation:
     def _arrive(self, name: str) -> None:
         segment = self.entered[name]
         station = segment + 1
+        self.view = None
         del self.at_signal[name]
         self.on_segment[segment].remove(name)
         self.last_exit[segment] = (name, self.now)

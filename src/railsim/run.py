@@ -5,6 +5,7 @@
 """
 
 import argparse
+from dataclasses import replace
 
 import pandas as pd
 
@@ -16,9 +17,15 @@ from railsim.scenario import Scenario, Timetable, build, make_policy
 RULES = ("fcfs", "passenger_first")
 
 
-def run_day(timetable: Timetable, direction: str, scenario: Scenario, policy: str) -> pd.DataFrame:
-    """Simulate, check the rules, and return the delays of the middle day."""
+def run_day(
+    timetable: Timetable, direction: str, scenario: Scenario, policy: str, changes: dict = {}
+) -> pd.DataFrame:
+    """Simulate, check the rules, and return the delays of the middle day.
+
+    `changes` replaces settings of the corridor, for example {"headway": 5}.
+    """
     corridor, trains = build(timetable, direction, scenario)
+    corridor = replace(corridor, **changes)
     result = simulate(corridor, trains, make_policy(policy, corridor, trains))
     problems = find_violations(corridor, result) + find_broken_stops(corridor, trains, result)
     if problems:

@@ -81,11 +81,14 @@ def find_violations(corridor: Corridor, result: Result) -> list[str]:
     # At a station, a train may only be overtaken while standing in a loop.
     for station, before, after in zip(corridor.stations[1:], orders, orders[1:]):
         position = {name: i for i, name in enumerate(after)}
-        for i, first in enumerate(before):
-            for second in before[i + 1 :]:
-                passed = position[second] < position[first]
-                if passed and (first, station) not in result.loop_stays:
-                    problems.append(f"overtaken outside a loop, {station}: {second} passed {first}")
+        # Go backwards, remembering whoever left earliest of the trains behind.
+        earliest = None
+        for name in reversed(before):
+            if earliest and position[earliest] < position[name]:
+                if (name, station) not in result.loop_stays:
+                    problems.append(f"overtaken outside a loop, {station}: {earliest} passed {name}")
+            else:
+                earliest = name
     return problems
 
 
