@@ -2,8 +2,8 @@
 
 import pytest
 
-from railsim.engine import EventQueue, segment_blocker, simulate
-from railsim.model import Corridor, Event, Train, Wait
+from railsim.engine import EventQueue, Passage, earliest_entry, simulate
+from railsim.model import Corridor, Event, Stop, Train, Wait
 
 # --- Step 1: the event queue ---
 
@@ -43,13 +43,18 @@ def test_queue_length():
 # --- Step 2: the segment rule ---
 
 
-def test_segment_free():
-    assert segment_blocker(0, {}) is None
-    assert segment_blocker(0, {1: "Goods"}) is None
+def test_empty_segment_is_open():
+    assert earliest_entry(Corridor(("A", "B"), (0, 0)), None) == 0
 
 
-def test_segment_busy():
-    assert segment_blocker(1, {1: "Goods"}) == "Goods"
+def test_absolute_waits_for_the_train_to_arrive():
+    corridor = Corridor(("A", "B"), (0, 0), rule="absolute")
+    assert earliest_entry(corridor, Passage("Goods", entered=0, arrives=20)) == 20
+
+
+def test_automatic_waits_for_the_headway():
+    corridor = Corridor(("A", "B"), (0, 0), rule="automatic", headway=4)
+    assert earliest_entry(corridor, Passage("Goods", entered=0, arrives=20)) == 4
 
 
 # --- Step 3: the whole simulation ---
@@ -131,3 +136,47 @@ def test_policy_that_never_releases_a_train_is_an_error():
 
     with pytest.raises(RuntimeError, match="stuck"):
         simulate(ONE_LOOP, [GOODS], hold_forever)
+
+
+# --- Added for the full corridor (M3) ---
+
+
+def test_automatic_fast_train_follows_slow_one():
+    """Express may enter 4 minutes behind Goods, but cannot pass it."""
+    corridor = Corridor(("A", "B"), (0, 0), rule="automatic", headway=4)
+    goods, express = Train("Goods", 0, (20,)), Train("Express", 1, (10,))
+    result = simulate(corridor, [goods, express], never_hold)
+    assert result.arrivals == {"Goods": {"B": 20}, "Express": {"B": 24}}
+    assert result.waits == [
+        Wait("Express", "A", 1, 4, "headway", "Goods"),
+        Wait("Express", "A-B", 14, 24, "headway", "Goods"),
+    ]
+
+
+def test_planned_stop_is_not_a_wait():
+    train = Train("T", 0, (10, 10), stops={1: Stop(minutes=2, not_before=15)})
+    result = simulate(ONE_LOOP, [train], never_hold)
+    assert result.arrivals["T"] == {"B": 10, "C": 25}
+    assert result.waits == []
+
+
+def test_late_train_still_makes_its_full_stop():
+    train = Train("T", 30, (10, 10), stops={1: Stop(minutes=2, not_before=15)})
+    assert simulate(ONE_LOOP, [train], never_hold).arrivals["T"]["C"] == 52
+
+
+def test_no_passing_a_train_stopped_on_the_main_line():
+    """T1 stops at B for 10 minutes. T2 has nowhere to pass it."""
+    corridor = Corridor(("A", "B", "C"), (0, 1, 0), rule="automatic", headway=2)
+    t1 = Train("T1", 0, (10, 10), stops={1: Stop(minutes=10, not_before=20)})
+    t2 = Train("T2", 2, (10, 10))
+    result = simulate(corridor, [t1, t2], never_hold)
+    assert result.departures["T1"]["B"] == 20
+    assert result.departures["T2"]["B"] == 22
+    assert Wait("T2", "B", 12, 20, "train_ahead", "T1") in result.waits
+
+
+def test_unplanned_stop_costs_extra_time():
+    corridor = Corridor(("A", "B", "C"), (0, 1, 0), stop_loss=3)
+    result = simulate(corridor, [GOODS, EXPRESS], hold_goods_at_b)
+    assert result.arrivals["Goods"]["C"] == 63
