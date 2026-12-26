@@ -15,6 +15,38 @@ Anything not taken directly from a source goes here, before it is used in the co
 | Shared slots | Two trains cannot run on the same day if they enter within 1 min of each other, or are within 1 min at half or more of the stations | The timetable has no running days. One train per slot is kept at random | not set |
 | Running lines used | 1 per direction | See below | 1, or 1 plus a shared third line |
 
+## Station limits
+
+| Assumption | Value | Reason | Plausible range |
+|---|---|---|---|
+| Room at a station | One train on the main line, plus one per loop. When full, trains queue on the segment outside | CLAUDE.md model | - |
+| Loop length | 700 m | Rough guess at a standard goods loop; longer trains cannot be held | 600 to 750 m |
+| Platforms at DDU for trains from Sasaram | 4 | OpenStreetMap shows 4 platform structures, so up to about 8 faces, shared with all other lines | 2 to 6 |
+| Platforms at Sasaram for trains from DDU | 2 | OpenStreetMap shows 2 platform structures, shared by both directions | 1 to 3 |
+| Gap between arrivals at the last station | 5 min | Guess: slower approach than on open line | 4 to 8 min |
+| Platform time of a train that ends there | 30 min | Guess. Others keep theirs until their planned departure | 15 to 60 min |
+
+Goods trains use no platform: they are assumed to run straight into a yard that is never full.
+
+## Goods trains (all synthetic)
+
+| Assumption | Value | Reason | Plausible range |
+|---|---|---|---|
+| Number per day, each way | 40 in the example; swept in the experiment | Unknown | 0 to 140 |
+| Speed on a clear line | 55 km/h, the same for every goods train | Middle of the range in CLAUDE.md | 40 to 75 km/h |
+| Length | 650 m | Guess at a full-length train that still fits a loop | 600 to 1400 m |
+| Hours | All day, evenly spread with a random moment in each slot | Unknown | all day, or a window |
+| Time lost by an unplanned stop | 5 min | Guess: heavier than passenger trains | 3 to 10 min |
+
+## Faults (all guesses, no source)
+
+| Assumption | Value | Plausible range |
+|---|---|---|
+| Train enters late | 40% of trains, 20 min on average, at most 120 | 20 to 60%, 10 to 40 min |
+| Planned stop takes longer | 10% of stops, 2 to 6 min | 5 to 20% |
+| Slow running on one segment | 5% of trains, 5 to 15 min | 2 to 10% |
+| Segment closed | Every second day in each direction, 20 to 60 min | 0 to 1 a day |
+
 ## Measured on OpenStreetMap (extract of 2026-12-26, (c) OpenStreetMap contributors, ODbL)
 
 - **Distances:** Sasaram to DDU is 102.3 km along the track. Station positions are in `corridor.py`.
@@ -31,4 +63,4 @@ Anything not taken directly from a source goes here, before it is used in the co
 
 - What "358 trains" means. My reading of source [1]: per day, both directions.
 - Whether the third line existed in 2016 and which trains use it.
-- Platforms at DDU and SSM, and all freight settings.
+- How many platforms at DDU and SSM our trains can really use, and all goods and fault settings.

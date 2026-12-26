@@ -47,7 +47,7 @@ def main(seeds: int = 10) -> None:
                             "median_delay": delays["delay"].median(),
                             "worst_delay": delays["delay"].max(),
                             "late_over_5": (delays["delay"] > 5).mean() * 100,
-                            "blocked": delays["blocked"].mean(),
+                            "waited": delays["waited"].mean(),
                             "loop_stays": held,
                         }
                     )

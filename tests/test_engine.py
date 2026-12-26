@@ -2,8 +2,8 @@
 
 import pytest
 
-from railsim.engine import EventQueue, Passage, earliest_entry, simulate
-from railsim.model import Corridor, Event, Stop, Train, Wait
+from railsim.engine import EventQueue, simulate
+from railsim.model import Block, Corridor, Event, Stop, Train, Wait
 
 # --- Step 1: the event queue ---
 
@@ -40,24 +40,7 @@ def test_queue_length():
     assert len(queue) == 0
 
 
-# --- Step 2: the segment rule ---
-
-
-def test_empty_segment_is_open():
-    assert earliest_entry(Corridor(("A", "B"), (0, 0)), None) == 0
-
-
-def test_absolute_waits_for_the_train_to_arrive():
-    corridor = Corridor(("A", "B"), (0, 0), rule="absolute")
-    assert earliest_entry(corridor, Passage("Goods", entered=0, arrives=20)) == 20
-
-
-def test_automatic_waits_for_the_headway():
-    corridor = Corridor(("A", "B"), (0, 0), rule="automatic", headway=4)
-    assert earliest_entry(corridor, Passage("Goods", entered=0, arrives=20)) == 4
-
-
-# --- Step 3: the whole simulation ---
+# --- Step 2: the whole simulation ---
 
 GOODS = Train("Goods", ready=0, run_times=(20, 20))
 EXPRESS = Train("Express", ready=5, run_times=(10, 10))
@@ -180,3 +163,77 @@ def test_unplanned_stop_costs_extra_time():
     corridor = Corridor(("A", "B", "C"), (0, 1, 0), stop_loss=3)
     result = simulate(corridor, [GOODS, EXPRESS], hold_goods_at_b)
     assert result.arrivals["Goods"]["C"] == 63
+
+
+# --- Added for freight and faults (M5) ---
+
+
+def test_queue_outside_a_full_station():
+    """T1 stands on B's main line until 30 and there is no loop, so T2 waits outside."""
+    corridor = Corridor(("A", "B", "C"), (0, 0, 0), rule="automatic", headway=2)
+    t1 = Train("T1", 0, (10, 10), stops={1: Stop(20, 30)})
+    t2 = Train("T2", 2, (10, 10))
+    result = simulate(corridor, [t1, t2], never_hold)
+    assert result.arrivals["T2"]["B"] == 30
+    assert Wait("T2", "A-B", 12, 30, "loop_full", "T1") in result.waits
+
+
+def test_long_train_does_not_fit_in_the_loop():
+    corridor = Corridor(("A", "B", "C"), (0, 1, 0), loop_length=700)
+    long_goods = Train("Goods", 0, (20, 20), length=1400)
+    result = simulate(corridor, [long_goods, EXPRESS], hold_goods_at_b)
+    assert result.arrivals["Goods"]["C"] == 40  # could not be held
+    assert result.loop_stays == set()
+
+
+def test_queue_for_a_platform():
+    corridor = Corridor(("A", "B"), (0, 0), rule="automatic", headway=2, platforms=1)
+    t1 = Train("T1", 0, (10,), stops={1: Stop(15, 0)})
+    t2 = Train("T2", 5, (10,), stops={1: Stop(15, 0)})
+    result = simulate(corridor, [t1, t2], never_hold)
+    assert result.departures["T1"]["B"] == 25  # gives up the platform
+    assert result.arrivals["T2"]["B"] == 25
+    assert result.waits == [Wait("T2", "A-B", 15, 25, "platform_full", "T1")]
+
+
+def test_train_without_a_stop_needs_no_platform():
+    corridor = Corridor(("A", "B"), (0, 0), rule="automatic", headway=2, platforms=1)
+    t1 = Train("T1", 0, (10,), stops={1: Stop(15, 0)})
+    result = simulate(corridor, [t1, Train("Goods", 5, (10,))], never_hold)
+    assert result.arrivals["Goods"]["B"] == 15
+
+
+def test_minimum_gap_between_arrivals():
+    corridor = Corridor(("A", "B"), (0, 0), rule="automatic", headway=2, arrival_gap=6)
+    result = simulate(corridor, [Train("T1", 0, (10,)), Train("T2", 2, (10,))], never_hold)
+    assert result.arrivals["T2"]["B"] == 16
+
+
+def test_blocked_track():
+    corridor = Corridor(("A", "B"), (0, 0), blocks=(Block(0, start=5, end=25),))
+    result = simulate(corridor, [Train("T1", 8, (10,))], never_hold)
+    assert result.arrivals["T1"]["B"] == 35
+    assert result.waits == [Wait("T1", "A", 8, 25, "track_blocked", None)]
+
+
+def test_own_faults_are_logged():
+    train = Train(
+        "T1", ready=7, run_times=(10, 10), stops={1: Stop(2, 12)},
+        late_entry=7, longer_stops={1: 4}, slow_runs={1: 3},
+    )
+    result = simulate(ONE_LOOP, [train], never_hold)
+    # In at 7, B at 17, leaves at 17 + 2 + 4 = 23, C at 23 + 10 + 3 = 36.
+    assert result.arrivals["T1"] == {"B": 17, "C": 36}
+    assert by_start(result) == [
+        Wait("T1", "A", 0, 7, "own_fault", None),
+        Wait("T1", "B", 19, 23, "own_fault", None),
+        Wait("T1", "B-C", 33, 36, "own_fault", None),
+    ]
+
+
+def test_policy_cannot_change_the_state():
+    def cheat(state, train):
+        state.reached[train] = 2
+
+    with pytest.raises(TypeError):
+        simulate(ONE_LOOP, [GOODS], cheat)

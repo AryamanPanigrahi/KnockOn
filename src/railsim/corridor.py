@@ -25,6 +25,10 @@ FAST_PERCENTILE = 0.1  # assumption
 HEADWAY = 4  # minutes, assumption
 STOP_LOSS = 2  # minutes, assumption
 LOOPS = 1  # per station and direction, assumption
+LOOP_LENGTH = 700  # metres, assumption
+PLATFORMS = {"W": 4, "E": 2}  # at DDU and Sasaram for trains arriving here, assumption
+ARRIVAL_GAP = 5  # minutes between arrivals at the last station, assumption
+TERMINATING = 30  # minutes a train ending here keeps its platform, assumption
 
 
 def make_corridor(direction: str, rule: str = "automatic", headway: int = HEADWAY) -> Corridor:
@@ -35,6 +39,9 @@ def make_corridor(direction: str, rule: str = "automatic", headway: int = HEADWA
         rule=rule,
         headway=headway,
         stop_loss=STOP_LOSS,
+        loop_length=LOOP_LENGTH,
+        platforms=PLATFORMS[direction],
+        arrival_gap=ARRIVAL_GAP,
     )
 
 
@@ -114,6 +121,12 @@ def make_trains(
                 for i in range(1, len(stations) - 1)
                 if dep[i] > arr[i]
             }
+            # The last stop decides how long the train keeps its platform.
+            end = len(stations) - 1
+            if pd.isna(dep[end]):
+                stops[end] = Stop(TERMINATING, arr[end] + TERMINATING + shift)
+            elif dep[end] > arr[end]:
+                stops[end] = Stop(dep[end] - arr[end], dep[end] + shift)
             trains.append(
                 Train(
                     name=f"{number}/{repeat}",

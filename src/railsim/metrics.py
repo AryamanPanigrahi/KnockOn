@@ -6,13 +6,16 @@ from railsim.model import Corridor, Result, Train
 
 
 def exit_delays(corridor: Corridor, trains: list[Train], result: Result) -> pd.DataFrame:
-    """One row per train: planned and actual exit, delay, and minutes blocked by others.
+    """One row per train: planned and actual exit, delay, and why it lost time.
 
-    A negative delay means the train was early.
+    A negative delay means the train was early. `waited` counts minutes held up by
+    other trains, `faults` minutes lost to its own faults or closed track.
     """
-    blocked = {train.name: 0 for train in trains}
+    waited = {train.name: 0 for train in trains}
+    faults = {train.name: 0 for train in trains}
     for wait in result.waits:
-        blocked[wait.train] += wait.end - wait.start
+        column = faults if wait.blocked_by is None else waited
+        column[wait.train] += wait.end - wait.start
     last = corridor.stations[-1]
     rows = [
         {
@@ -20,7 +23,8 @@ def exit_delays(corridor: Corridor, trains: list[Train], result: Result) -> pd.D
             "type": train.type,
             "planned": train.planned[-1],
             "actual": result.arrivals[train.name][last],
-            "blocked": blocked[train.name],
+            "waited": waited[train.name],
+            "faults": faults[train.name],
         }
         for train in trains
     ]
@@ -32,6 +36,7 @@ def exit_delays(corridor: Corridor, trains: list[Train], result: Result) -> pd.D
 def find_violations(corridor: Corridor, result: Result) -> list[str]:
     """Check the log itself, without trusting the engine. An empty list means valid."""
     problems = []
+    ends = corridor.stations[-1]
     orders = []  # trains in order of entry, per segment
     for a, b in zip(corridor.stations, corridor.stations[1:]):
         runs = sorted(
@@ -48,6 +53,30 @@ def find_violations(corridor: Corridor, result: Result) -> list[str]:
             if corridor.rule == "automatic":
                 if min(out2 - out1, in2 - in1) < corridor.headway:
                     problems.append(f"too close together, {where}")
+
+        for name, departures in result.departures.items():
+            for block in corridor.blocks:
+                if corridor.stations[block.segment] == a and block.start <= departures[a] < block.end:
+                    problems.append(f"entered closed track, {a}-{b}: {name}")
+        if b == ends:
+            for (_, in1, first), (_, in2, second) in zip(runs, runs[1:]):
+                if in2 - in1 < corridor.arrival_gap:
+                    problems.append(f"arrived too close together, {b}: {first} then {second}")
+
+    # No station may hold more trains than it has tracks.
+    limits = dict(zip(corridor.stations[1:-1], (1 + n for n in corridor.loops[1:-1])))
+    if corridor.platforms is not None:
+        limits[ends] = corridor.platforms
+    for station, limit in limits.items():
+        changes = []
+        for name, departures in result.departures.items():
+            if station in departures:
+                changes += [(result.arrivals[name][station], 1), (departures[station], -1)]
+        standing = 0
+        for minute, change in sorted(changes):  # -1 sorts first: leaving makes room
+            standing += change
+            if standing > limit:
+                problems.append(f"more trains than tracks, {station} at minute {minute}")
 
     # At a station, a train may only be overtaken while standing in a loop.
     for station, before, after in zip(corridor.stations[1:], orders, orders[1:]):
