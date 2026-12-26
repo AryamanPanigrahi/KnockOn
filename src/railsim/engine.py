@@ -197,7 +197,16 @@ class _Simulation:
 
     def _loop_free(self, name: str, station: int) -> bool:
         fits = self.trains[name].length <= self.corridor.loop_length
-        return fits and self.free_loops[station] > 0
+        return fits and self.free_loops[station] > 0 and self._loop_suits_stop(name, station)
+
+    def _loop_suits_stop(self, name: str, station: int) -> bool:
+        """A train that stops here for passengers needs a platform."""
+        with_platform = self.corridor.loop_platforms
+        return (
+            with_platform is None
+            or station not in self.trains[name].stops
+            or self.corridor.stations[station] in with_platform
+        )
 
     def _take_loop(self, name: str, station: int) -> None:
         self.free_loops[station] -= 1
@@ -273,6 +282,8 @@ class _Simulation:
                 if len(self.on_platform) >= limit:
                     return "platform_full", self.on_platform[0], None
         elif station in self.main_line and not self._loop_free(name, station):
+            if self.free_loops[station] > 0 and not self._loop_suits_stop(name, station):
+                return "platform_full", self.main_line[station], None
             return "loop_full", self.main_line[station], None
         return GO
 

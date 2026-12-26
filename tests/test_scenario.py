@@ -8,7 +8,7 @@ from railsim import data
 from railsim.engine import simulate
 from railsim.faults import add_blocks, add_faults
 from railsim.freight import make_goods
-from railsim.metrics import exit_delays, find_violations
+from railsim.metrics import exit_delays, find_broken_stops, find_violations
 from railsim.model import Block, Corridor, Result, State, Stop, Train
 from railsim.policies import expected_arrival, passenger_first
 from railsim.scenario import Scenario, Timetable, build, make_policy
@@ -101,6 +101,21 @@ def test_checker_catches_too_few_platforms():
     assert find_violations(corridor, result) == ["more trains than tracks, B at minute 14"]
 
 
+def test_checker_catches_broken_stops():
+    train = Train("X", 0, (10, 10), stops={1: Stop(5, 20)})
+    corridor = Corridor(("A", "B", "C"), (0, 1, 0), loop_platforms=frozenset())
+    result = Result(
+        arrivals={"X": {"B": 12, "C": 25}},
+        departures={"X": {"A": 0, "B": 15}},
+        loop_stays={("X", "B")},
+    )
+    assert find_broken_stops(corridor, [train], result) == [
+        "left before its planned time, B: X",
+        "stop cut short, B: X",
+        "stopped without a platform, B: X",
+    ]
+
+
 # --- The real corridor ---
 
 needs_data = pytest.mark.skipif(
@@ -131,6 +146,7 @@ def test_disturbed_days_break_no_rules(timetable, seed, direction, goods, policy
     )
     result = simulate(corridor, trains, make_policy(policy, corridor, trains))
     assert find_violations(corridor, result) == []
+    assert find_broken_stops(corridor, trains, result) == []
     delays = exit_delays(corridor, trains, result)
     # No train can beat its fastest run, and every wait is accounted for.
     fastest = {t.name: t.ready + sum(t.run_times) for t in trains}

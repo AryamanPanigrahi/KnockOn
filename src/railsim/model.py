@@ -31,6 +31,9 @@ class Corridor:
     headway: int = 0
     stop_loss: int = 0  # extra minutes on the next segment after an unplanned stop
     loop_length: int = 10_000  # metres; longer trains cannot use a loop
+    # Stations whose loop has a platform; None = all. The main line always has one.
+    # A train with a planned stop can only use a track with a platform.
+    loop_platforms: frozenset[str] | None = None
     platforms: int | None = None  # at the last station; None = no limit
     arrival_gap: int = 0  # minutes between arrivals at the last station
     blocks: tuple[Block, ...] = ()

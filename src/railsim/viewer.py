@@ -14,7 +14,7 @@ from pathlib import Path
 from railsim.corridor import KM
 from railsim.data import DAY, STATIONS, load_schedule, load_stations
 from railsim.engine import simulate
-from railsim.metrics import exit_delays, find_violations
+from railsim.metrics import exit_delays, find_broken_stops, find_violations
 from railsim.model import Corridor, Result, Train
 from railsim.scenario import POLICIES, Scenario, Timetable, build, make_policy
 
@@ -79,6 +79,7 @@ def build_data(policy: str, scenario: Scenario) -> dict:
         corridor, trains = build(timetable, direction, scenario)
         result = simulate(corridor, trains, make_policy(policy, corridor, trains))
         problems = find_violations(corridor, result)
+        problems += find_broken_stops(corridor, trains, result)
         if problems:
             raise RuntimeError(f"Run breaks the rules: {problems[0]}")
         rows += export_trains(corridor, trains, result, direction, names)

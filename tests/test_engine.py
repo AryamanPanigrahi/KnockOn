@@ -1,5 +1,7 @@
 """M2: two trains, three stations, one loop. Expected values solved by hand."""
 
+from dataclasses import replace
+
 import pytest
 
 from railsim.engine import EventQueue, simulate
@@ -237,3 +239,25 @@ def test_policy_cannot_change_the_state():
 
     with pytest.raises(TypeError):
         simulate(ONE_LOOP, [GOODS], cheat)
+
+
+def test_stopping_train_needs_a_platform():
+    """T1 stands on the main line, the only track at B with a platform."""
+    stops = {1: Stop(5, 0)}
+    t1, t2 = Train("T1", 0, (10, 10), stops=stops), Train("T2", 2, (10, 10), stops=stops)
+    corridor = Corridor(
+        ("A", "B", "C"), (0, 1, 0), "automatic", headway=2, loop_platforms=frozenset()
+    )
+    result = simulate(corridor, [t1, t2], never_hold)
+    assert result.arrivals["T2"]["B"] == 15
+    assert Wait("T2", "A-B", 12, 15, "platform_full", "T1") in result.waits
+
+    with_platform = replace(corridor, loop_platforms=frozenset({"B"}))
+    assert simulate(with_platform, [t1, t2], never_hold).arrivals["T2"]["B"] == 12
+
+
+def test_early_train_waits_for_its_time_but_goods_does_not():
+    passenger = Train("P", 0, (10, 10), stops={1: Stop(2, 30)})
+    assert simulate(ONE_LOOP, [passenger], never_hold).departures["P"]["B"] == 30
+    goods = Train("G", 0, (10, 10), type="Goods")
+    assert simulate(ONE_LOOP, [goods], never_hold).departures["G"]["B"] == 10

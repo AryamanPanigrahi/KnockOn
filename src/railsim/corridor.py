@@ -25,6 +25,9 @@ FAST_PERCENTILE = 0.1  # assumption
 HEADWAY = 4  # minutes, assumption
 STOP_LOSS = 2  # minutes, assumption
 LOOPS = 1  # per station and direction, assumption
+# Stations whose loop has a platform, assumption: all of them. With fewer, the
+# model cannot reproduce the timetable on an ordinary day.
+LOOP_PLATFORMS = frozenset(STATIONS)
 LOOP_LENGTH = 700  # metres, assumption
 PLATFORMS = {"W": 4, "E": 2}  # at DDU and Sasaram for trains arriving here, assumption
 ARRIVAL_GAP = 5  # minutes between arrivals at the last station, assumption
@@ -40,6 +43,7 @@ def make_corridor(direction: str, rule: str = "automatic", headway: int = HEADWA
         headway=headway,
         stop_loss=STOP_LOSS,
         loop_length=LOOP_LENGTH,
+        loop_platforms=LOOP_PLATFORMS,
         platforms=PLATFORMS[direction],
         arrival_gap=ARRIVAL_GAP,
     )

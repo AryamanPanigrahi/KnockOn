@@ -20,6 +20,8 @@ Anything not taken directly from a source goes here, before it is used in the co
 | Assumption | Value | Reason | Plausible range |
 |---|---|---|---|
 | Room at a station | One train on the main line, plus one per loop. When full, trains queue on the segment outside | CLAUDE.md model | - |
+| Platforms at stations in between | On every main line and every loop | The timetable plans trains to be overtaken during their stop at Kumahu, Kudra, Muthani, Bhabua Road and Durgauti, so loops there need one. With platforms on every loop, 9% of eastbound trains finish over 5 min late on an ordinary day; with only those five plus Saidraja and Ganj Khawaja, 14%; with none, 27%. OpenStreetMap shows platforms at 8 of the 13 stations, but its mapping is incomplete | main line only, to every loop |
+| Planned stops | A train never leaves before its planned time, and needs a platform. A train whose arrival and departure are the same minute does not stop | Timetable. Train 53521 has only one stop of a minute or more, although it is a stopping passenger train | - |
 | Loop length | 700 m | Rough guess at a standard goods loop; longer trains cannot be held | 600 to 750 m |
 | Platforms at DDU for trains from Sasaram | 4 | OpenStreetMap shows 4 platform structures, so up to about 8 faces, shared with all other lines | 2 to 6 |
 | Platforms at Sasaram for trains from DDU | 2 | OpenStreetMap shows 2 platform structures, shared by both directions | 1 to 3 |

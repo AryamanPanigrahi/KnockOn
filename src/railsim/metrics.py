@@ -87,3 +87,22 @@ def find_violations(corridor: Corridor, result: Result) -> list[str]:
                 if passed and (first, station) not in result.loop_stays:
                     problems.append(f"overtaken outside a loop, {station}: {second} passed {first}")
     return problems
+
+
+def find_broken_stops(corridor: Corridor, trains: list[Train], result: Result) -> list[str]:
+    """Check every planned stop: not left early, not cut short, and at a platform."""
+    problems = []
+    for train in trains:
+        for i, stop in train.stops.items():
+            station = corridor.stations[i]
+            arrived = result.arrivals[train.name][station]
+            left = result.departures[train.name][station]
+            if left < stop.not_before:
+                problems.append(f"left before its planned time, {station}: {train.name}")
+            if left - arrived < stop.minutes:
+                problems.append(f"stop cut short, {station}: {train.name}")
+            in_loop = (train.name, station) in result.loop_stays
+            with_platform = corridor.loop_platforms
+            if in_loop and with_platform is not None and station not in with_platform:
+                problems.append(f"stopped without a platform, {station}: {train.name}")
+    return problems
