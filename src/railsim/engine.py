@@ -175,8 +175,9 @@ class _Simulation:
             return "segment_busy", self.on_segment[station][0], None
         if self.corridor.rule == "automatic" and station in self.last_entry:
             last, minute = self.last_entry[station]
-            if minute + self.corridor.headway > self.now:
-                return "headway", last, minute + self.corridor.headway
+            allowed = minute + self.corridor.headway_on(station)
+            if allowed > self.now:
+                return "headway", last, allowed
         return GO
 
     def _view(self) -> State:
@@ -275,7 +276,7 @@ class _Simulation:
             return "headway", self.on_segment[segment][position - 1], None
 
         # 2. A safe gap behind the last train to arrive.
-        gap = self.corridor.headway if self.corridor.rule == "automatic" else 0
+        gap = self.corridor.headway_on(segment) if self.corridor.rule == "automatic" else 0
         if station == self.last_station:
             gap = max(gap, self.corridor.arrival_gap)
         if segment in self.last_exit:

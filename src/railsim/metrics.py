@@ -38,7 +38,7 @@ def find_violations(corridor: Corridor, result: Result) -> list[str]:
     problems = []
     ends = corridor.stations[-1]
     orders = []  # trains in order of entry, per segment
-    for a, b in zip(corridor.stations, corridor.stations[1:]):
+    for segment, (a, b) in enumerate(zip(corridor.stations, corridor.stations[1:])):
         runs = sorted(
             (result.departures[name][a], result.arrivals[name][b], name)
             for name in result.departures
@@ -51,7 +51,7 @@ def find_violations(corridor: Corridor, result: Result) -> list[str]:
             if corridor.rule == "absolute" and out2 < in1:
                 problems.append(f"two trains on one segment, {where}")
             if corridor.rule == "automatic":
-                if min(out2 - out1, in2 - in1) < corridor.headway:
+                if min(out2 - out1, in2 - in1) < corridor.headway_on(segment):
                     problems.append(f"too close together, {where}")
 
         for name, departures in result.departures.items():

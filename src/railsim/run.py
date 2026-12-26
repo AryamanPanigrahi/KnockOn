@@ -12,15 +12,16 @@ import pandas as pd
 from railsim.data import load_schedule
 from railsim.engine import simulate
 from railsim.metrics import exit_delays, find_broken_stops, find_violations
+from railsim.model import Corridor, Result, Train
 from railsim.scenario import Scenario, Timetable, build, make_policy
 
 RULES = ("fcfs", "passenger_first")
 
 
-def run_day(
+def run_checked(
     timetable: Timetable, direction: str, scenario: Scenario, policy: str, changes: dict = {}
-) -> pd.DataFrame:
-    """Simulate, check the rules, and return the delays of the middle day.
+) -> tuple[Corridor, list[Train], Result]:
+    """Simulate and check the rules.
 
     `changes` replaces settings of the corridor, for example {"headway": 5}.
     """
@@ -30,7 +31,14 @@ def run_day(
     problems = find_violations(corridor, result) + find_broken_stops(corridor, trains, result)
     if problems:
         raise RuntimeError(f"{len(problems)} broken rules, first: {problems[0]}")
-    delays = exit_delays(corridor, trains, result)
+    return corridor, trains, result
+
+
+def run_day(
+    timetable: Timetable, direction: str, scenario: Scenario, policy: str, changes: dict = {}
+) -> pd.DataFrame:
+    """Like `run_checked`, but return the delays of the middle day."""
+    delays = exit_delays(*run_checked(timetable, direction, scenario, policy, changes))
     return delays[delays["train"].str.endswith("/1")]
 
 

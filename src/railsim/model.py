@@ -29,6 +29,7 @@ class Corridor:
     rule: str = "absolute"  # "absolute": one train per segment
     #                         "automatic": several trains, `headway` minutes apart
     headway: int = 0
+    headway_at: dict[int, int] = field(default_factory=dict)  # segment -> its own headway
     stop_loss: int = 0  # extra minutes on the next segment after an unplanned stop
     loop_length: int = 10_000  # metres; longer trains cannot use a loop
     # Stations whose loop has a platform; None = all. The main line always has one.
@@ -37,6 +38,9 @@ class Corridor:
     platforms: int | None = None  # at the last station; None = no limit
     arrival_gap: int = 0  # minutes between arrivals at the last station
     blocks: tuple[Block, ...] = ()
+
+    def headway_on(self, segment: int) -> int:
+        return self.headway_at.get(segment, self.headway)
 
 
 @dataclass(frozen=True)

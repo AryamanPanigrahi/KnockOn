@@ -7,23 +7,17 @@
 
 import argparse
 import math
-import os
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")  # draw to a file, no window
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from common import MUTED, RESULTS, interval, plt, run_jobs, tidy_axis
 
 from railsim.corridor import ARRIVAL_GAP, HEADWAY
-from railsim.data import STATIONS, load_schedule
+from railsim.data import STATIONS
 from railsim.run import run_day
 from railsim.scenario import Scenario, Timetable
 
-RESULTS = Path(__file__).parent / "results"
 RULES = {"fcfs": "First come, first served", "passenger_first": "Passenger first"}
 LEVELS = range(0, 261, 20)  # goods trains a day, each way
 SEEDS = 30
@@ -49,19 +43,11 @@ VARIANTS = {
     "no faults": ({"faults": False}, {}),
 }
 
-_timetable = None  # one copy per worker process
-
-
-def _start_worker(timetable: Timetable) -> None:
-    global _timetable
-    _timetable = timetable
-
-
-def _one_run(job: tuple) -> dict:
+def _one_run(timetable: Timetable, job: tuple) -> dict:
     variant, direction, rule, goods, seed = job
     scenario_changes, corridor_changes = VARIANTS[variant]
     scenario = Scenario(**({"goods_per_day": goods, "faults": True, "seed": seed} | scenario_changes))
-    delays = run_day(_timetable, direction, scenario, rule, corridor_changes)
+    delays = run_day(timetable, direction, scenario, rule, corridor_changes)
     is_goods = delays["type"] == "Goods"
     return {
         "variant": variant,
@@ -77,18 +63,8 @@ def _one_run(job: tuple) -> dict:
 
 
 def run_all(jobs: list[tuple]) -> pd.DataFrame:
-    """Run the jobs on several processor cores, leaving two free."""
-    timetable = Timetable(load_schedule())
-    workers = max(1, (os.cpu_count() or 3) - 2)
     # The busiest days take longest, so start with them.
-    jobs = sorted(jobs, key=lambda job: -job[3])
-    with ProcessPoolExecutor(workers, initializer=_start_worker, initargs=(timetable,)) as pool:
-        return pd.DataFrame(pool.map(_one_run, jobs, chunksize=4))
-
-
-def interval(values: pd.Series) -> float:
-    """Half the width of a 95% confidence interval for the mean."""
-    return 1.96 * values.std() / math.sqrt(len(values))
+    return pd.DataFrame(run_jobs(_one_run, sorted(jobs, key=lambda job: -job[3])))
 
 
 def find_bend(x: np.ndarray, y: np.ndarray) -> float:
@@ -122,11 +98,7 @@ def bend_with_interval(results: pd.DataFrame, repeats: int = 200) -> tuple[float
 
 
 def plot(results: pd.DataFrame, path: Path) -> None:
-    ink, muted, grid = "#191919", "#666666", "#e6e6e4"
     colours = {"fcfs": "#f47230", "passenger_first": "#257de0"}
-    plt.rcParams.update({"font.family": ["Segoe UI", "DejaVu Sans"], "font.size": 10,
-                         "text.color": ink, "axes.labelcolor": muted,
-                         "xtick.color": muted, "ytick.color": muted})
     figure, axes = plt.subplots(2, 2, figsize=(11, 8), sharex=True, sharey="row")
     for row, (column, kind) in enumerate([("passenger", "Passenger trains"), ("goods_delay", "Goods trains")]):
         for col, (direction, towards) in enumerate([("W", "towards DDU"), ("E", "towards Sasaram")]):
@@ -139,22 +111,18 @@ def plot(results: pd.DataFrame, path: Path) -> None:
                 error = groups[column].agg(interval)
                 ax.fill_between(x, mean - error, mean + error, color=colours[rule], alpha=0.2, lw=0)
                 ax.plot(x, mean, color=colours[rule], lw=2, label=label)
-            ax.axvline(REPORTED, color=muted, lw=1, ls=(0, (4, 3)))
-            ax.axvline(LIMIT, color=muted, lw=1, ls=(0, (4, 3)))
-            ax.axhline(0, color=muted, lw=0.8)
+            ax.axvline(REPORTED, color=MUTED, lw=1, ls=(0, (4, 3)))
+            ax.axvline(LIMIT, color=MUTED, lw=1, ls=(0, (4, 3)))
+            ax.axhline(0, color=MUTED, lw=0.8)
             ax.set_title(f"{kind} {towards}", loc="left", fontsize=11, fontweight="bold")
-            ax.grid(axis="y", color=grid)
-            ax.set_axisbelow(True)
-            ax.spines[["top", "right", "left"]].set_visible(False)
-            ax.spines["bottom"].set_color(grid)
-            ax.tick_params(length=0, labelbottom=True)
+            tidy_axis(ax)
             if col == 0:
                 ax.set_ylabel("Average delay (minutes)")
             if row == 1:
                 ax.set_xlabel("Trains per day in this direction (passenger + goods)")
     top = axes[0][0].get_ylim()[1]
-    axes[0][0].text(REPORTED - 3, top, "358 a day,\nboth ways [1]", color=muted, fontsize=9, ha="right", va="top")
-    axes[0][0].text(LIMIT - 3, top, f"Limit from my\n{ARRIVAL_GAP}-minute gap\nat DDU", color=muted, fontsize=9,
+    axes[0][0].text(REPORTED - 3, top, "358 a day,\nboth ways [1]", color=MUTED, fontsize=9, ha="right", va="top")
+    axes[0][0].text(LIMIT - 3, top, f"Limit from my\n{ARRIVAL_GAP}-minute gap\nat DDU", color=MUTED, fontsize=9,
                     ha="right", va="top")
     handles, labels = axes[0][0].get_legend_handles_labels()
     figure.legend(handles, labels, loc="upper left", bbox_to_anchor=(0.045, 0.925), ncols=2, frameon=False)
@@ -162,7 +130,7 @@ def plot(results: pd.DataFrame, path: Path) -> None:
     seeds = results["seed"].nunique()
     figure.text(0.05, 0.012, f"Simulated. Goods trains and faults are synthetic; passenger trains are from the 2016 timetable. "
                 f"Mean of {seeds} random days, bands are 95% confidence.\nBelow zero = early. "
-                "A goods train's delay is the time lost compared with an empty line.", color=muted, fontsize=9)
+                "A goods train's delay is the time lost compared with an empty line.", color=MUTED, fontsize=9)
     figure.tight_layout(rect=(0.02, 0.055, 1, 0.9))
     figure.savefig(path, dpi=150, facecolor="white")
     plt.close(figure)
