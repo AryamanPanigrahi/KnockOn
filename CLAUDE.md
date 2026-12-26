@@ -18,8 +18,8 @@ Do not add machine learning, an LLM or a chatbot. Simple rules come first, then 
 I must be able to run and explain everything here without Claude.
 
 - **Setup:** do not install dependencies, create environments or start containers yourself the first time. Explain each step and why it is needed, give me the command, and wait while I run it. Once I have done a step once, you may do it yourself.
-- **Core logic is mine to write.** These are marked `[ARYAMAN]` below. For each one, explain the idea from first principles, give me a function signature and failing tests, then stop. When my code is wrong, point to the exact bug. Do not paste the full answer unless I ask.
-- **You write the rest:** data loading, tests, plots, viewer, experiment runner.
+- **You write all the code.** I review it and must understand the data, libraries, architecture and where everything is.
+- **Stop and teach** at every milestone, and whenever something major is added (a new module, library or idea). Explain what it does, how it fits and which part to read first, in plain language: I am relearning Python. Then wait for me.
 - Do one milestone at a time. Stop at each checkpoint, show me the result and wait.
 - Never invent railway data. Anything not from a source goes in `ASSUMPTIONS.md` with a value, a reason and a plausible range.
 - **I commit, not you.** At each commit point, explain what is in it and give me the commands. Never commit or push yourself.
@@ -174,7 +174,7 @@ Waiting time shows where queues form, not what causes them. A queue at GAQ may b
 **M1. Data.** Loader, cleaning, and tests for every known problem above.
 *Checkpoint:* reproduces 108 usable trains, 54 each way, and the 97.5 / 74.5 minute medians.
 
-**M2. Smallest simulator `[ARYAMAN]`.** Two trains, three stations, one loop. I write the event queue, the rule for entering a segment, and the overtake.
+**M2. Smallest simulator.** Two trains, three stations, one loop: the event queue, the rule for entering a segment, and the overtake.
 *Checkpoint:* matches a case I solved by hand.
 
 **M3. Full corridor.** Real stations, 2016 passenger trains, no freight, no disturbances.
@@ -193,7 +193,7 @@ Waiting time shows where queues form, not what causes them. A queue at GAQ may b
 **M6. Choke points.** Run both methods above and test H1.
 *Checkpoint:* a one-page `FINDINGS.md`, with charts and limits.
 
-**M7. Policies `[ARYAMAN]`.** I write policies 2 to 5. You write the experiment runner.
+**M7. Policies.** Policies 2 to 5 and the experiment runner.
 *Checkpoint:* a table of all policies with confidence intervals, and who loses under each.
 
 **M8. Optimiser.** Only if M7 shows room for improvement.
