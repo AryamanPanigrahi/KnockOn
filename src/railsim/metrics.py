@@ -1,5 +1,7 @@
 """Measure a finished run, and check that it broke no rules."""
 
+from collections import defaultdict
+
 import pandas as pd
 
 from railsim.model import Corridor, Result, Train
@@ -37,34 +39,45 @@ def find_violations(corridor: Corridor, result: Result) -> list[str]:
     """Check the log itself, without trusting the engine. An empty list means valid."""
     problems = []
     ends = corridor.stations[-1]
-    orders = []  # trains in order of entry, per segment
+    orders = []  # per segment: {True (third track) or False: trains in order of entry}
     for segment, (a, b) in enumerate(zip(corridor.stations, corridor.stations[1:])):
         runs = sorted(
             (result.departures[name][a], result.arrivals[name][b], name)
             for name in result.departures
         )
-        orders.append([name for _, _, name in runs])
-        for (out1, in1, first), (out2, in2, second) in zip(runs, runs[1:]):
-            where = f"{a}-{b}: {first} then {second}"
-            if in2 < in1:
-                problems.append(f"passed between stations, {where}")
-            if corridor.rule == "absolute" and out2 < in1:
-                problems.append(f"two trains on one segment, {where}")
-            if corridor.rule == "automatic":
-                if min(out2 - out1, in2 - in1) < corridor.headway_on(segment):
-                    problems.append(f"too close together, {where}")
+        by_track = {
+            third: [run for run in runs if ((run[2], a) in result.third_runs) == third]
+            for third in (False, True)
+        }
+        if by_track[True] and not corridor.third_track:
+            problems.append(f"used a third track that is not there, {a}-{b}")
+        orders.append({third: [name for _, _, name in on] for third, on in by_track.items()})
+        for on_track in by_track.values():
+            for (out1, in1, first), (out2, in2, second) in zip(on_track, on_track[1:]):
+                where = f"{a}-{b}: {first} then {second}"
+                if in2 < in1:
+                    problems.append(f"passed between stations, {where}")
+                if corridor.rule == "absolute" and out2 < in1:
+                    problems.append(f"two trains on one segment, {where}")
+                if corridor.rule == "automatic":
+                    if min(out2 - out1, in2 - in1) < corridor.headway_on(segment):
+                        problems.append(f"too close together, {where}")
+                if b == ends and in2 - in1 < corridor.arrival_gap:
+                    problems.append(f"arrived too close together, {b}: {first} then {second}")
 
-        for name, departures in result.departures.items():
+        for departed, _, name in by_track[False]:  # faults close the own track only
             for block in corridor.blocks:
-                if corridor.stations[block.segment] == a and block.start <= departures[a] < block.end:
+                if corridor.stations[block.segment] == a and block.start <= departed < block.end:
                     problems.append(f"entered closed track, {a}-{b}: {name}")
-        if b == ends:
-            for (_, in1, first), (_, in2, second) in zip(runs, runs[1:]):
+        if b == ends and corridor.tracks_meet_at_end:
+            arrivals = sorted((arrived, name) for _, arrived, name in runs)
+            for (in1, first), (in2, second) in zip(arrivals, arrivals[1:]):
                 if in2 - in1 < corridor.arrival_gap:
                     problems.append(f"arrived too close together, {b}: {first} then {second}")
 
     # No station may hold more trains than it has tracks.
-    limits = dict(zip(corridor.stations[1:-1], (1 + n for n in corridor.loops[1:-1])))
+    third = int(corridor.third_track)
+    limits = dict(zip(corridor.stations[1:-1], (1 + third + n for n in corridor.loops[1:-1])))
     if corridor.platforms is not None:
         limits[ends] = corridor.platforms
     for station, limit in limits.items():
@@ -78,17 +91,49 @@ def find_violations(corridor: Corridor, result: Result) -> list[str]:
             if standing > limit:
                 problems.append(f"more trains than tracks, {station} at minute {minute}")
 
-    # At a station, a train may only be overtaken while standing in a loop.
+    # At a station, a train may only be overtaken by one using the same track before
+    # and after if it stands aside: in a loop, or on the other track.
     for station, before, after in zip(corridor.stations[1:], orders, orders[1:]):
-        position = {name: i for i, name in enumerate(after)}
-        # Go backwards, remembering whoever left earliest of the trains behind.
-        earliest = None
-        for name in reversed(before):
-            if earliest and position[earliest] < position[name]:
-                if (name, station) not in result.loop_stays:
-                    problems.append(f"overtaken outside a loop, {station}: {earliest} passed {name}")
-            else:
-                earliest = name
+        for on_third in (False, True):
+            position = {name: i for i, name in enumerate(after[on_third])}
+            # Go backwards, remembering whoever left earliest of the trains behind.
+            earliest = None
+            for name in reversed([n for n in before[on_third] if n in position]):
+                if earliest and position[earliest] < position[name]:
+                    stood_on_third = (name, station) in result.third_stays
+                    aside = (name, station) in result.loop_stays or stood_on_third != on_third
+                    if not aside:
+                        problems.append(
+                            f"overtaken outside a loop, {station}: {earliest} passed {name}"
+                        )
+                else:
+                    earliest = name
+    return problems
+
+
+def find_head_on(one: tuple[Corridor, Result], other: tuple[Corridor, Result]) -> list[str]:
+    """Check a third track shared by both directions: never two ways at once."""
+
+    def times(corridor: Corridor, result: Result) -> dict:
+        """place -> [(from, until, train)] on the third track. A station is a set of one."""
+        found = defaultdict(list)
+        for a, b in zip(corridor.stations, corridor.stations[1:]):
+            for name in result.departures:
+                if (name, a) in result.third_runs:
+                    found[frozenset((a, b))].append(
+                        (result.departures[name][a], result.arrivals[name][b], name)
+                    )
+        for (name, station), cleared in result.third_stays.items():
+            found[frozenset((station,))].append((result.arrivals[name][station], cleared, name))
+        return found
+
+    mine, theirs = times(*one), times(*other)
+    problems = []
+    for place in mine.keys() & theirs.keys():
+        for start, end, name in mine[place]:
+            for other_start, other_end, other_name in theirs[place]:
+                if start < other_end and other_start < end:
+                    problems.append(f"head-on, {'-'.join(sorted(place))}: {name} and {other_name}")
     return problems
 
 

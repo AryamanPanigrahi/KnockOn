@@ -10,11 +10,13 @@ from dataclasses import replace
 import pandas as pd
 
 from railsim.data import load_schedule
-from railsim.engine import simulate
-from railsim.metrics import exit_delays, find_broken_stops, find_violations
+from railsim.engine import simulate, simulate_pair
+from railsim.metrics import exit_delays, find_broken_stops, find_head_on, find_violations
 from railsim.model import Corridor, Result, Train
 from railsim.scenario import Scenario, Timetable, build, make_policy
 
+# How the third track is used: not at all, by one direction only, or by both.
+THIRD_TRACK = ("none", "W", "E", "shared")
 RULES = ("fcfs", "passenger_first")
 
 
@@ -28,10 +30,41 @@ def run_checked(
     corridor, trains = build(timetable, direction, scenario)
     corridor = replace(corridor, **changes)
     result = simulate(corridor, trains, make_policy(policy, corridor, trains))
-    problems = find_violations(corridor, result) + find_broken_stops(corridor, trains, result)
+    _check(find_violations(corridor, result) + find_broken_stops(corridor, trains, result))
+    return corridor, trains, result
+
+
+def _check(problems: list[str]) -> None:
     if problems:
         raise RuntimeError(f"{len(problems)} broken rules, first: {problems[0]}")
-    return corridor, trains, result
+
+
+def run_both(
+    timetable: Timetable, scenario: Scenario, policy: str, third: str, changes: dict[str, dict] = {}
+) -> dict[str, tuple[Corridor, list[Train], Result]]:
+    """Simulate and check both directions, with the third track used as `third` says.
+
+    `changes` replaces corridor settings per direction, for example {"W": {"headway": 5}}.
+    """
+    if third not in THIRD_TRACK:
+        raise ValueError(f"Unknown use of the third track: {third}")
+    changes = {
+        d: {**changes.get(d, {}), "third_track": third in (d, "shared")} for d in ("W", "E")
+    }
+    if third != "shared":  # the two directions do not affect each other
+        return {d: run_checked(timetable, d, scenario, policy, changes[d]) for d in ("W", "E")}
+
+    parts = []
+    for d in ("W", "E"):
+        corridor, trains = build(timetable, d, scenario)
+        corridor = replace(corridor, **changes[d])
+        parts.append((corridor, trains, make_policy(policy, corridor, trains)))
+    results = simulate_pair(*parts)
+    done = [(corridor, trains, r) for (corridor, trains, _), r in zip(parts, results)]
+    for corridor, trains, result in done:
+        _check(find_violations(corridor, result) + find_broken_stops(corridor, trains, result))
+    _check(find_head_on(*((corridor, result) for corridor, _, result in done)))
+    return dict(zip(("W", "E"), done))
 
 
 def run_day(

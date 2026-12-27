@@ -13,7 +13,19 @@ Anything not taken directly from a source goes here, before it is used in the co
 | Free running time | 10th percentile of scheduled times per train type, both directions together | The track is the same and times towards DDU look padded | 0 to 20th percentile |
 | Top speed | 130 km/h | Source [2] in CLAUDE.md is from 2026; assumed to hold for 2016 | 110 to 130 km/h |
 | Shared slots | Two trains cannot run on the same day if they enter within 1 min of each other, or are within 1 min at half or more of the stations | The timetable has no running days. One train per slot is kept at random | not set |
-| Running lines used | 1 per direction | See below | 1, or 1 plus a shared third line |
+| Running lines used | 1 per direction, unless a run says it has a third track | See below | none, all for one direction, or shared by both |
+
+## Third track (used in FINDINGS section 6)
+
+| What | Value | Reason | Plausible range |
+|---|---|---|---|
+| Who uses it | Both cases are run: one direction only, or shared by both | Unknown | - |
+| Which track a train takes | The one that should get it to the next station first; on a tie, goods trains take the third | Simple rule, uses normal running times only | - |
+| Changing track | Possible at every station, costs no time | Guess; crossovers are not all on the map | only at some stations |
+| Oncoming trains | May enter a stretch as soon as the last train has left it | Guess; setting the route takes time in reality | 0 to 3 min |
+| Third track at stations | Holds one train, and has a platform | Same as the main line | - |
+| Closed track (fault) | Closes the direction's own track only | A fault rarely blocks every track | - |
+| Tracks at the last station | Both cases are run: they merge and share one arrival gap, or each has its own | Unknown | - |
 
 ## Station limits
 

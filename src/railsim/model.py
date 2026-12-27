@@ -37,7 +37,13 @@ class Corridor:
     loop_platforms: frozenset[str] | None = None
     platforms: int | None = None  # at the last station; None = no limit
     arrival_gap: int = 0  # minutes between arrivals at the last station
-    blocks: tuple[Block, ...] = ()
+    blocks: tuple[Block, ...] = ()  # these close this direction's own track only
+    # A third track beside the whole corridor, open to this direction. To share it
+    # with the other direction, run both with `simulate_pair`.
+    third_track: bool = False
+    # Does the gap between arrivals at the last station count for both tracks
+    # together (they meet before the platforms), or for each track by itself?
+    tracks_meet_at_end: bool = False
 
     def headway_on(self, segment: int) -> int:
         return self.headway_at.get(segment, self.headway)
@@ -81,7 +87,7 @@ class Wait:
     start: int
     end: int
     # Caused by another train: segment_busy, headway, held_for_overtake,
-    # train_ahead, loop_full, platform_full.
+    # train_ahead, loop_full, platform_full, oncoming (third track only).
     # Caused by a fault: own_fault, track_blocked.
     reason: str
     blocked_by: str | None  # None for faults
@@ -96,6 +102,10 @@ class Result:
     departures: dict[str, dict[str, int]] = field(default_factory=dict)
     waits: list[Wait] = field(default_factory=list)
     loop_stays: set[tuple[str, str]] = field(default_factory=set)  # (train, station)
+    # Third track: (train, station at the start of the stretch) for every stretch run
+    # on it. For stations: (train, station) -> minute it cleared the third track there.
+    third_runs: set[tuple[str, str]] = field(default_factory=set)
+    third_stays: dict[tuple[str, str], int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

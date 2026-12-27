@@ -144,11 +144,38 @@ The planner cannot foresee faults, and ignores what happens to trains beyond its
 solver almost never proved its plan was the best one, so a better search might gain more. Whether
 the result holds with other guesses, by day, or in the other direction has not been tested.
 
+## 6. What changes with the real third track?
+
+**Sections 1 to 5 leave out a track that exists, so they overstate the waiting.** The map shows
+three running lines (`python -m railsim.tracks`). How the third is used is unknown, so we tried
+two ways, and two layouts at the end of the line. Same 30 days, 140 goods trains each way, passenger first,
+average for trains towards DDU:
+
+| Third track | Tracks at DDU | Delay | Waiting for others | Saved by 1 min closer into DDU |
+|---|---|---|---|---|
+| None | - | 41.2 | 32.2 | 2.5 ± 0.2 |
+| Shared by both directions | merge | 24.5 | 14.5 | 3.2 ± 0.7 |
+| Shared by both directions | stay apart | 21.4 | 11.6 | 0.8 ± 0.6 |
+| All for this direction | merge | 6.2 | 3.2 | 1.2 ± 0.1 |
+| All for this direction | stay apart | 4.5 | 1.4 | 0.2 ± 0.0 |
+
+![Third track](experiments/results/third_track.png)
+
+- **The last stretch into DDU comes first in all five cases**, but when the third track is shared
+  and the tracks stay apart, the lead over other stretches is too small to be sure.
+- **It matters most if the tracks merge before the platforms.** Keeping them apart saves
+  3.1 ± 0.7 minutes per train if the third track is shared, 1.8 ± 0.1 if it is not. Whether they
+  merge in reality is unknown.
+- **Again, not special to DDU:** the last stretch into Sasaram also comes first, because the model
+  gives it the same 5-minute arrival gap.
+- Not redone with a third track: the saturation point, the dispatching rules and the planner.
+
 ## Limits
 
 - The real gap between arrivals at DDU is unknown, and it decides the answer to H1.
-- One line per direction. OpenStreetMap shows a third line on every stretch, which could change
-  every result here.
+- Sections 1 to 5 use one line per direction, without the third line that OpenStreetMap shows.
+- The dispatching rules were written for one track. A train they hold back may still leave by the
+  third track, but they do not plan for it.
 - DDU is modelled only for trains from Sasaram. Trains from other lines also use its platforms.
 - Averages count every train equally and count early arrival as a gain.
 - "Where a wait started" follows the train to blame, step by step, and picks the longest overlap
@@ -156,4 +183,5 @@ the result holds with other guesses, by day, or in the other direction has not b
 
 To reproduce: `python experiments/choke_points.py`, then again with `--fcfs`;
 `python experiments/compare_rules.py`, then again with `--sensitivity`;
-`python experiments/plan_ahead.py`, then again with `--solver` (1 to 2 hours).
+`python experiments/plan_ahead.py`, then again with `--solver` (1 to 2 hours);
+`python experiments/third_track.py` (about 15 minutes).
