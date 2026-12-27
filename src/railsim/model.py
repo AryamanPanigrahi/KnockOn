@@ -41,6 +41,8 @@ class Corridor:
     # A third track beside the whole corridor, open to this direction. To share it
     # with the other direction, run both with `simulate_pair`.
     third_track: bool = False
+    # Segments where a fourth track gives this direction a second track of its own.
+    fourth_on: frozenset[int] = frozenset()
     # Does the gap between arrivals at the last station count for both tracks
     # together (they meet before the platforms), or for each track by itself?
     tracks_meet_at_end: bool = False
@@ -60,13 +62,18 @@ class Stop:
 @dataclass(frozen=True)
 class Train:
     name: str
-    ready: int  # minute it is really ready to leave the first station
+    ready: int  # minute it is really ready to leave its first station
     run_times: tuple[int, ...]  # fastest minutes on each segment
     type: str = ""
     stops: dict[int, Stop] = field(default_factory=dict)  # station index -> Stop
     planned: tuple[int, ...] = ()  # planned arrival at each station
     length: int = 0  # metres
     stop_loss: int | None = None  # replaces the corridor's value if given
+    # Station numbers where it joins and leaves the corridor, for trains that use a
+    # bypass. Only for goods trains under `fcfs` or `passenger_first`: other rules
+    # expect every train to run from end to end.
+    start: int = 0
+    end: int | None = None  # None = the last station
     # Faults. Policies must not look at these: a dispatcher cannot foresee them.
     late_entry: int = 0  # minutes, already included in `ready`
     longer_stops: dict[int, int] = field(default_factory=dict)  # station index -> minutes
@@ -76,7 +83,7 @@ class Train:
 @dataclass(frozen=True)
 class Event:
     time: int
-    kind: str  # "ready" (at the first station), "arrive", "platform_free" or "wake"
+    kind: str  # "ready" (at its first station), "arrive", "platform_free" or "wake"
     train: str
 
 

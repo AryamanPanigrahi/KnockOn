@@ -44,12 +44,13 @@ def find_violations(corridor: Corridor, result: Result) -> list[str]:
         runs = sorted(
             (result.departures[name][a], result.arrivals[name][b], name)
             for name in result.departures
+            if a in result.departures[name]  # some trains join or leave partway
         )
         by_track = {
             third: [run for run in runs if ((run[2], a) in result.third_runs) == third]
             for third in (False, True)
         }
-        if by_track[True] and not corridor.third_track:
+        if by_track[True] and not (corridor.third_track or segment in corridor.fourth_on):
             problems.append(f"used a third track that is not there, {a}-{b}")
         orders.append({third: [name for _, _, name in on] for third, on in by_track.items()})
         for on_track in by_track.values():
@@ -83,7 +84,7 @@ def find_violations(corridor: Corridor, result: Result) -> list[str]:
     for station, limit in limits.items():
         changes = []
         for name, departures in result.departures.items():
-            if station in departures:
+            if station in departures and station in result.arrivals[name]:
                 changes += [(result.arrivals[name][station], 1), (departures[station], -1)]
         standing = 0
         for minute, change in sorted(changes):  # -1 sorts first: leaving makes room
@@ -117,7 +118,9 @@ def find_head_on(one: tuple[Corridor, Result], other: tuple[Corridor, Result]) -
     def times(corridor: Corridor, result: Result) -> dict:
         """place -> [(from, until, train)] on the third track. A station is a set of one."""
         found = defaultdict(list)
-        for a, b in zip(corridor.stations, corridor.stations[1:]):
+        for segment, (a, b) in enumerate(zip(corridor.stations, corridor.stations[1:])):
+            if segment in corridor.fourth_on:
+                continue  # each direction has its own second track here
             for name in result.departures:
                 if (name, a) in result.third_runs:
                     found[frozenset((a, b))].append(

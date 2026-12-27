@@ -124,6 +124,7 @@ class _Simulation:
         self.standing: dict[str, _Standing] = {}  # longest there first
         self.own = [_Stretch() for _ in range(self.last_station)]  # this direction's track
         self.third = third or (_ThirdTrack() if corridor.third_track else None)
+        self.fourth = {segment: _Stretch() for segment in corridor.fourth_on}
         self.running_on: dict[str, _Stretch] = {}  # train -> the track it is on
         self.last_arrival: tuple[str, int] | None = None  # at the last station
         self.at_signal: dict[str, _Block] = {}  # at the end of a segment, not yet let in
@@ -189,7 +190,7 @@ class _Simulation:
         #    A train it holds back may still leave by the third track.
         hold_for = self.policy(self._view(), name)
         third: _Why | None = None
-        if self.third and stand.not_before <= self.now:
+        if self._second_track(station) and stand.not_before <= self.now:
             third = self._why_not_enter(name, by_third=True)
             if third == GO and (hold_for or self._third_is_better(name)):
                 return GO, True
@@ -210,9 +211,15 @@ class _Simulation:
             retry_at = min(third[2], retry_at or third[2])
         return (reason, blocked_by, retry_at), False
 
+    def _second_track(self, segment: int) -> bool:
+        return self.third is not None or segment in self.fourth
+
     def _stretch(self, segment: int, by_third: bool) -> _Stretch:
+        """This direction's own track, or the second one it can use here."""
         if not by_third:
             return self.own[segment]
+        if segment in self.fourth:  # nothing to share: the other direction has its own too
+            return self.fourth[segment]
         return self.third.stretches[frozenset(self.corridor.stations[segment : segment + 2])]
 
     def _why_not_enter(self, name: str, by_third: bool) -> _Why:
@@ -223,7 +230,8 @@ class _Simulation:
         # 1. A train standing in the way that got here first. It may only be
         #    overtaken if it is in a loop, or on the other track.
         if by_third:
-            ahead = self.third.standing.get(self.corridor.stations[station])
+            standing = self.third.standing if self.third else {}
+            ahead = standing.get(self.corridor.stations[station])
             if ahead not in self.trains:
                 ahead = None  # nobody, or a train of the other direction, which is past
         else:
@@ -287,7 +295,7 @@ class _Simulation:
     def _move_clear_of_main(self, name: str) -> bool:
         """Put the train in a loop if it is not in one. False if it cannot be."""
         station = self.reached[name]
-        if station == 0 or self.standing[name].in_loop:
+        if self._outside(name, station) or self.standing[name].in_loop:
             return True
         if not self._loop_free(name, station):
             return False
@@ -295,6 +303,10 @@ class _Simulation:
         self.standing[name].in_loop, self.standing[name].on_third = True, False
         self._take_loop(name, station)
         return True
+
+    def _outside(self, name: str, station: int) -> bool:
+        """True where the train joins the corridor: it waits beside it, not on it."""
+        return station == self.trains[name].start
 
     def _loop_free(self, name: str, station: int) -> bool:
         fits = self.trains[name].length <= self.corridor.loop_length
@@ -321,7 +333,7 @@ class _Simulation:
             place = self.corridor.stations[station]
             del self.third.standing[place]
             self.result.third_stays[name, place] = self.now
-        elif station > 0:
+        elif not self._outside(name, station):
             del self.main_line[station]
 
     def _leave(self, name: str, by_third: bool) -> None:
@@ -331,7 +343,7 @@ class _Simulation:
         stand = self.standing.pop(name)
 
         arrives = self.now + train.run_times[segment]
-        if stand.has_waited and segment > 0 and segment not in train.stops:
+        if stand.has_waited and segment > train.start and segment not in train.stops:
             loss = self.corridor.stop_loss if train.stop_loss is None else train.stop_loss
             arrives += loss
         expected = arrives
@@ -361,8 +373,10 @@ class _Simulation:
 
     def _enter_corridor(self, name: str) -> None:
         late = self.trains[name].late_entry
-        self._log(name, self.corridor.stations[0], self.now - late, self.now, "own_fault", None)
-        self._stand(name, station=0, in_loop=False)
+        start = self.trains[name].start
+        place = self.corridor.stations[start]
+        self._log(name, place, self.now - late, self.now, "own_fault", None)
+        self._stand(name, station=start, in_loop=False)
 
     def _any_arrive(self) -> bool:
         return any([self._try_to_arrive(name) for name in list(self.at_signal)])
@@ -392,14 +406,16 @@ class _Simulation:
         before = track.last_exit
         if station == self.last_station:
             gap = max(gap, self.corridor.arrival_gap)
-            if self.third and self.corridor.tracks_meet_at_end:
+            if self._second_track(segment) and self.corridor.tracks_meet_at_end:
                 before = self.last_arrival
         if before:
             last, minute = before
             if minute + gap > self.now:
                 return "headway", last, minute + gap
 
-        # 3. Room at the station.
+        # 3. Room at the station. A train that leaves the corridor here needs none.
+        if station == self.trains[name].end:
+            return GO
         if station == self.last_station:
             limit = self.corridor.platforms
             if self._needs_platform(name) and limit is not None:
@@ -432,6 +448,9 @@ class _Simulation:
         track.last_exit = (name, self.now)
         self.result.arrivals[name][self.corridor.stations[station]] = self.now
 
+        if station == self.trains[name].end:
+            self.reached[name], self.since[name] = station, self.now
+            return
         if station < self.last_station:
             if place == "loop":
                 self._take_loop(name, station)
@@ -537,8 +556,8 @@ def foresee(corridor: Corridor, trains: list[Train], state: State, policy: Polic
     whether a moving train is still getting up to speed after a stop, so such a train
     may turn out a few minutes later than foreseen.
     """
-    if corridor.third_track:
-        raise NotImplementedError("Looking ahead does not know about a third track yet")
+    if corridor.third_track or corridor.fourth_on:
+        raise NotImplementedError("Looking ahead does not know about extra tracks yet")
     clean = [
         replace(t, ready=max(state.now, t.planned[0]), late_entry=0, longer_stops={}, slow_runs={})
         for t in trains

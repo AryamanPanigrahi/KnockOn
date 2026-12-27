@@ -164,11 +164,72 @@ average for trains towards DDU:
 - **The last stretch into DDU comes first in all five cases**, but when the third track is shared
   and the tracks stay apart, the lead over other stretches is too small to be sure.
 - **It matters most if the tracks merge before the platforms.** Keeping them apart saves
-  3.1 ± 0.7 minutes per train if the third track is shared, 1.8 ± 0.1 if it is not. Whether they
-  merge in reality is unknown.
+  3.1 ± 0.7 minutes per train if the third track is shared, 1.8 ± 0.1 if it is not. On the map
+  they do not have to merge with each other, but another line joins them: see section 8.
 - **Again, not special to DDU:** the last stretch into Sasaram also comes first, because the model
   gives it the same 5-minute arrival gap.
 - Not redone with a third track: the saturation point, the dispatching rules and the planner.
+
+## 7. What would be worth building?
+
+Train-minutes saved a day, both directions together, on 30 random days. Main guess: third track
+shared, tracks merge before DDU's platforms, 5 minutes between arrivals, passenger first.
+
+| Build | New track | Saved a day | Saved a day per km |
+|---|---|---|---|
+| Ganj Khawaja bypass, 50% of goods trains use it | 2.7 km | 716 ± 151 | **265** |
+| Ganj Khawaja bypass, 25% | 2.7 km | 541 ± 219 | 200 |
+| Separate tracks into DDU | 3 km (guess) | 566 ± 160 | 189 (64 to 566 for 8.9 to 1 km) |
+| Fourth track, Kumahu-Khurmabad Road | 5.7 km | 529 ± 195 | 93 |
+| Extra loops at Kudra | 2 km (guess) | 158 ± 187 | 79, may be zero |
+| Ganj Khawaja bypass, 10% | 2.7 km | 204 ± 188 | 76 |
+| Fourth track, Ganj Khawaja-DDU | 8.9 km | 463 ± 206 | 52 |
+
+![Builds](experiments/results/builds.png)
+
+- **Two short builds near DDU give the most per km**: the bypass, if at least a quarter of goods
+  trains can use it, and keeping the tracks apart into DDU, if they merge today. Between those
+  two the difference is within the margin.
+- **The bypass at 50% came first or second per km under all seven sets of guesses.** At 25% it
+  falls behind the fourth track if the tracks into DDU are already apart.
+- **Separate tracks matter most if arrivals at DDU need long gaps**: at 7 minutes they save the
+  most of all. They save nothing if they are apart already, or if only one track runs to DDU.
+- **No single stretch stands out for a fourth track.** On 30 trial days most stretches saved 30 to
+  70 minutes a day per km, within each other's margins. The one named here is close to a coin toss.
+- Counting a passenger-train minute as 3 goods minutes does not change the top three here.
+- **Every build is small next to the problem.** Total delay is about 9,400 train-minutes a day, so
+  the best build removes about 8%. With 100 goods trains a day each way instead of 140, the
+  average goods train loses 24 minutes instead of 33, without building anything here.
+
+**Section 8 changes this ranking:** the map suggests the tracks are already apart, so the separate
+tracks drop out and the other savings shrink.
+
+What the bypass figure leaves out: the time its trains save beyond Ganj Khawaja, for example by not
+reversing at DDU, and any conflict where the bypass crosses other tracks. Cost is not compared:
+only the bypass has a published figure.
+
+## 8. Do the tracks merge before DDU?
+
+**Not with each other, but the Patna line joins them about 4 km out.** Checked on OpenStreetMap
+(`python -m railsim.approach`): put one train on each track, and count how many can reach a
+platform without two of them ever sharing a piece of track.
+
+| Coming from | Tracks in | Separate ways to a platform, main tracks | Yard tracks too |
+|---|---|---|---|
+| Sasaram | 4 | 3 | 4 |
+| Patna | 2 | 2 | 2 |
+| Both together | 6 | **4** | 5 |
+
+- **"Separate tracks into DDU" is probably not a real option as we modelled it.** The three tracks
+  from Sasaram already have separate ways in, so in this model building them again saves nothing.
+- **The other savings shrink too.** With the tracks apart, the model gives 243 ± 119 train-minutes a
+  day for the bypass at 50%, instead of 716 ± 151. It still ranks first per km (90), but its lead over
+  the Kumahu-Khurmabad Road fourth track (51) is within the margins. At 10% and 25% its saving may be zero.
+- **The real narrow place is shared with a line we do not model.** In the 2016 timetable about as
+  many passenger trains reach DDU from Patna (42, by Kuchman) as through Ganj Khawaja (41). So the
+  "already apart" results are probably too kind to the last 4 km, and "merge" blames the wrong tracks.
+- This shows what the layout allows, not how it is used. The map does not give each track's
+  direction or signalling, may contain mistakes, and has not been checked against a second source.
 
 ## Limits
 
@@ -184,4 +245,5 @@ average for trains towards DDU:
 To reproduce: `python experiments/choke_points.py`, then again with `--fcfs`;
 `python experiments/compare_rules.py`, then again with `--sensitivity`;
 `python experiments/plan_ahead.py`, then again with `--solver` (1 to 2 hours);
-`python experiments/third_track.py` (about 15 minutes).
+`python experiments/third_track.py` (about 15 minutes);
+`python experiments/builds.py --shortlist`, then again without it (about 10 minutes).

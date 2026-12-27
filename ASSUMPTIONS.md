@@ -25,7 +25,18 @@ Anything not taken directly from a source goes here, before it is used in the co
 | Oncoming trains | May enter a stretch as soon as the last train has left it | Guess; setting the route takes time in reality | 0 to 3 min |
 | Third track at stations | Holds one train, and has a platform | Same as the main line | - |
 | Closed track (fault) | Closes the direction's own track only | A fault rarely blocks every track | - |
-| Tracks at the last station | Both cases are run: they merge and share one arrival gap, or each has its own | Unknown | - |
+| Tracks at the last station | Both cases are run: they merge and share one arrival gap, or each has its own | OpenStreetMap shows separate ways in, but shared with the Patna line for the last 4 km or so (FINDINGS section 8). Patna trains are not modelled, so reality is probably in between | - |
+
+## Things to build (used in FINDINGS section 7)
+
+| What | Value | Reason | Plausible range |
+|---|---|---|---|
+| Length of the Ganj Khawaja bypass | 2.7 km | News report of a railway tender, March 2026 (Patna Press); not confirmed officially | - |
+| Goods trains that can use the bypass | 10, 25 and 50% are all run | Unknown. Those that do not need DDU, for example Gaya to Patna | 10 to 50% |
+| Joining the line from the bypass | Trains wait beside the line, without limit, and cross no other track | Simplification | - |
+| Length of separate tracks into DDU | 3 km | Guess. The map suggests they are already separate (FINDINGS section 8) | 1 to 8.9 km |
+| Length of two extra loops | 2 km | Guess: 700 m of standing room each, plus the ends | 1.5 to 3 km |
+| Fourth track | Gives each direction a second track on that stretch; no extra room at the stations | Simplification. The map already shows four tracks on part of Ganj Khawaja-DDU | - |
 
 ## Station limits
 
