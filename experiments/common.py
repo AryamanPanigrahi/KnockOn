@@ -33,12 +33,12 @@ def _call(function: Callable, job: tuple) -> object:
     return function(_timetable, job)
 
 
-def run_jobs(function: Callable, jobs: list[tuple]) -> list:
+def run_jobs(function: Callable, jobs: list[tuple], workers: int | None = None) -> list:
     """Return function(timetable, job) for every job, using all but two processor cores."""
     timetable = Timetable(load_schedule())
-    workers = max(1, (os.cpu_count() or 3) - 2)
+    workers = workers or max(1, (os.cpu_count() or 3) - 2)
     with ProcessPoolExecutor(workers, initializer=_start_worker, initargs=(timetable,)) as pool:
-        return list(pool.map(_call, [function] * len(jobs), jobs, chunksize=4))
+        return list(pool.map(_call, [function] * len(jobs), jobs, chunksize=4 if len(jobs) > 100 else 1))
 
 
 def interval(values: pd.Series) -> float:

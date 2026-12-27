@@ -6,7 +6,7 @@ number can queue on a segment outside a full station.
 
 import heapq
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import MappingProxyType
 
 from railsim.model import Corridor, Event, Policy, Result, State, Train, Wait
@@ -372,3 +372,51 @@ class _Simulation:
 def simulate(corridor: Corridor, trains: list[Train], policy: Policy) -> Result:
     """Run every train to the last station and record arrivals and waits."""
     return _Simulation(corridor, trains, policy).run()
+
+
+def foresee(corridor: Corridor, trains: list[Train], state: State, policy: Policy) -> Result:
+    """What would happen from this moment on, if no new fault occurs?
+
+    `trains` are those still to finish. Known faults are only visible through where
+    the trains are now. The state does not say who is in a loop, so we assume that
+    of several trains at a station, all but the last to arrive are. Nor does it say
+    whether a moving train is still getting up to speed after a stop, so such a train
+    may turn out a few minutes later than foreseen.
+    """
+    clean = [
+        replace(t, ready=max(state.now, t.planned[0]), late_entry=0, longer_stops={}, slow_runs={})
+        for t in trains
+    ]
+    sim = _Simulation(replace(corridor, blocks=(), platforms=None), clean, policy)
+    sim.now, sim.queue = state.now, EventQueue()
+
+    for name in sorted(state.since, key=state.since.__getitem__):
+        at, minute = state.reached[name], state.since[name]
+        running = at >= 0 and state.entered[name] == at
+        if running:
+            sim.last_entry[at] = (name, minute)
+        elif at > 0:
+            sim.last_exit[at - 1] = (name, minute)
+        if name not in sim.trains:
+            continue
+
+        train = sim.trains[name]
+        if at < 0:
+            sim.queue.add(Event(train.ready, "ready", name))
+            continue
+        sim.reached[name], sim.entered[name], sim.since[name] = at, state.entered[name], minute
+        if running:
+            sim.on_segment[at].append(name)
+            sim.queue.add(Event(max(state.now, minute + train.run_times[at]), "arrive", name))
+            continue
+        stop = train.stops.get(at)
+        leave_at = max(stop.not_before, minute + stop.minutes) if stop else minute
+        if at > 0:
+            if at in sim.main_line:  # whoever was here before must be in a loop
+                sim.standing[sim.main_line[at]].in_loop = True
+                sim.free_loops[at] -= 1
+            sim.main_line[at] = name
+        has_waited = minute < state.now and not stop
+        sim.standing[name] = _Standing(leave_at, False, _Block(state.now), has_waited)
+        sim.queue.add(Event(state.now, "wake", name))
+    return sim.run()

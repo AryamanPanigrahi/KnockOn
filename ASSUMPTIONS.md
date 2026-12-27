@@ -58,6 +58,15 @@ Goods trains use no platform: they are assumed to run straight into a yard that 
 | Patience of speed groups | 5 min per station | 3 and 5 did about equally well on four trial days that are not in the results; 10 and 15 did worse at 140 goods trains | 3 to 15 min |
 | How far back least total delay looks | 60 min | Enough to see the queue behind a train; not tuned | 30 to 120 min |
 
+Planner (M8). Set on four trial days that are not in the results; not tuned further.
+
+| Setting | Value | Reason |
+|---|---|---|
+| Looks ahead | 90 min for trains still to enter | Longer plans took longer to solve |
+| Plans again | every 20 min, or when a train is not in the plan | Faults only show afterwards |
+| Free choice of order | only trains within 30 min of each other | Others would not meet; keeps the problem small |
+| Search effort | 0.2 solver units, about 5 s per plan | Three times the effort found nothing better in four sample plans |
+
 Changing the priority window does not change when goods trains run: they still enter all day.
 
 ## How much the guesses matter (M5, `python experiments/saturation.py --sensitivity`)

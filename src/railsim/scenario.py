@@ -92,4 +92,10 @@ def make_policy(name: str, corridor: Corridor, trains: list[Train]) -> Policy:
         return night_freight(trains, corridor.headway, int(first), int(last))
     if kind == "least_total_delay":
         return least_total_delay(trains, corridor.headway, int(setting), corridor.stop_loss)
+    if kind in ("plan_ahead", "try_rules"):  # needs OR-Tools, so only load it when asked for
+        from railsim.planner import EFFORT, plan_ahead
+
+        # try_rules is the same planner without the solver's search.
+        effort = EFFORT if kind == "plan_ahead" else 0
+        return plan_ahead(corridor, trains, int(setting), effort)
     raise ValueError(f"Unknown policy: {name}")

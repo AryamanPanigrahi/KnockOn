@@ -1,4 +1,4 @@
-# Findings so far (M6 and M7)
+# Findings so far (M6 to M8)
 
 Everything here is true **in this model, with the guesses in [ASSUMPTIONS.md](ASSUMPTIONS.md)**.
 Goods trains and faults are synthetic. Passenger trains come from the 2016 timetable.
@@ -98,6 +98,39 @@ early trains count as 0 instead of as a gain.
   served (23.4 against 20.1), although total delay is what it tries to minimise. It judges one
   station at a time. Planning ahead (M8) could do better, but by how much is unknown.
 
+## 5. Does planning ahead beat the simple rules?
+
+**Yes, a little, in this small test.** Only trains towards DDU entering between 00:00 and 06:00
+(about 14 passenger and 35 goods trains), 30 random days. These numbers cannot be compared with
+section 4, which covers whole days in both directions.
+
+Every 20 minutes the planner plays the next hours forward under each simple rule and keeps the
+best. With the solver, OR-Tools then searches for a better order of trains. All rows below are set
+to, and scored with, one passenger minute = 3 goods minutes, except where a rule has no weight.
+
+| Rule | Passenger delay | Goods delay | Score |
+|---|---|---|---|
+| Passenger first | 1.2 | 70.8 | 32.8 |
+| First come, first served | 35.6 | 13.6 | 25.6 |
+| Least total delay (best M7 rule here) | 10.1 | 33.3 | 20.7 |
+| Look ahead, no solver | 4.3 | 38.6 | 19.9 |
+| Look ahead with solver | 2.3 | 39.3 | **19.1** |
+
+Differences on the same days:
+
+- With the solver against least total delay: **1.5 ± 1.1 minutes better**, on 21 of 30 days.
+  Passenger trains gain 7.8 ± 1.5 minutes and goods trains lose 6.0 ± 1.5.
+- The solver itself adds **0.7 ± 0.5** over looking ahead without it. It needs about 7 minutes
+  of computing per run instead of 10 seconds.
+- Against passenger first, passenger trains do about as well (1.1 ± 1.9 later), while goods
+  trains save **31.5 ± 2.8** minutes.
+- Without the solver, looking ahead is level with first come, first served at weight 1, and
+  2.2 ± 1.3 better than least total delay at weight 10. The solver was only run at weight 3.
+
+The planner cannot foresee faults, and ignores what happens to trains beyond its 90 minutes. The
+solver almost never proved its plan was the best one, so a better search might gain more. Whether
+the result holds with other guesses, by day, or in the other direction has not been tested.
+
 ## Limits
 
 - The real gap between arrivals at DDU is unknown, and it decides the answer to H1.
@@ -108,4 +141,5 @@ early trains count as 0 instead of as a gain.
   when there are several. It is a guide; the easing test is the evidence.
 
 To reproduce: `python experiments/choke_points.py`, then again with `--fcfs`;
-`python experiments/compare_rules.py`, then again with `--sensitivity`.
+`python experiments/compare_rules.py`, then again with `--sensitivity`;
+`python experiments/plan_ahead.py`, then again with `--solver` (1 to 2 hours).

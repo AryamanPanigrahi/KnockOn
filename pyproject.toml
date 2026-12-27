@@ -14,6 +14,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest"]   # tests
+optimiser = ["ortools"]  # M8: plans the next hours with the CP-SAT solver
 
 [tool.setuptools.packages.find]
 where = ["src"]
