@@ -85,16 +85,21 @@ Changing the priority window does not change when goods trains run: they still e
 
 - **Distances:** Sasaram to DDU is 102.3 km along the track. Station positions are in `corridor.py`.
 - **Muthani (MTGE):** 42.1 km from Sasaram and 5.4 km before Bhabua Road, which fits the timetable.
-- **Running lines:** three Indian Railways tracks on most of the section, not two, plus two
-  Eastern Dedicated Freight Corridor tracks alongside. When the third line opened, and how
-  it is used, is unknown.
+- **Running lines:** counted every 200 m by `python -m railsim.tracks`
+  (results in `experiments/results/tracks.csv`). Three Indian Railways tracks on every stretch
+  from Sasaram to Ganj Khawaja, usually four from there to DDU, plus two Eastern Dedicated
+  Freight Corridor tracks alongside. Within 1 km of a station is left out. Extra tracks near
+  Ganj Khawaja and DDU may belong to other routes.
+- **Age of the third line:** unknown. The map as it was at the end of 2016 and of 2019 shows two
+  tracks, but it also lacks the freight corridor, part of which already ran trains in 2016, so
+  that proves nothing. Wikipedia says two tracks, without a source.
 - **Names:** OpenStreetMap swaps Kumahu and Khurmabad Road compared with the timetable data.
   We follow the timetable data.
-- **Completeness:** tracks have gaps of up to a few km. Sidings are mapped at about half of the
+- **Completeness:** the running lines have no gap between Sasaram and DDU. Sidings are mapped at about half of the
   stations. There are no signals or signalling types.
 
 ## Still open
 
 - What "358 trains" means. My reading of source [1]: per day, both directions.
-- Whether the third line existed in 2016 and which trains use it.
+- Whether the third line existed in 2016, which trains use it, and in which direction.
 - How many platforms at DDU and SSM our trains can really use, and all goods and fault settings.

@@ -55,6 +55,19 @@ Two reasons for caution:
   The model does not explain the padding, so H1's second half ("padded to hide the queue") has
   no support here. It is not disproved either.
 
+**Outside evidence, from a government audit** (CAG Report 17 of 2018, section 4.5, pages 33-35;
+real trains in March 2017, from all routes into Mughalsarai, now DDU):
+
+- 221 passenger trains waited more than 5 minutes outside for a free line or platform, 20 minutes
+  on average. Goods trains passing through were held 21 minutes on average (705 trains).
+- 13 of 17 trains between Bhabua Road and Mughalsarai had unusually long timetabled times. For
+  three trains on the last few km, the audit says this was done to keep up punctuality.
+
+This supports both halves of H1 better than our model does: the queue is real, and so is the
+padding. It does not show that the DDU approach is the *main* choke point, because the audit did
+not look at the rest of this line. The audit blames lines and platforms; our model has too few
+trains at DDU to show a platform shortage, because it leaves out all other routes.
+
 ## 4. Which dispatching rule loses the least time, and who pays?
 
 **It depends on what a passenger minute is worth.** Both directions together, same 30 days for
@@ -134,7 +147,8 @@ the result holds with other guesses, by day, or in the other direction has not b
 ## Limits
 
 - The real gap between arrivals at DDU is unknown, and it decides the answer to H1.
-- One line per direction. OpenStreetMap shows a third line, which could change the result.
+- One line per direction. OpenStreetMap shows a third line on every stretch, which could change
+  every result here.
 - DDU is modelled only for trains from Sasaram. Trains from other lines also use its platforms.
 - Averages count every train equally and count early arrival as a gain.
 - "Where a wait started" follows the train to blame, step by step, and picks the longest overlap
