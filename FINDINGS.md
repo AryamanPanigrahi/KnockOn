@@ -225,11 +225,58 @@ platform without two of them ever sharing a piece of track.
 - **The other savings shrink too.** With the tracks apart, the model gives 243 ± 119 train-minutes a
   day for the bypass at 50%, instead of 716 ± 151. It still ranks first per km (90), but its lead over
   the Kumahu-Khurmabad Road fourth track (51) is within the margins. At 10% and 25% its saving may be zero.
-- **The real narrow place is shared with a line we do not model.** In the 2016 timetable about as
-  many passenger trains reach DDU from Patna (42, by Kuchman) as through Ganj Khawaja (41). So the
+- **The real narrow place is shared with a line we do not model.** In the 2016 timetable 42
+  passenger trains reach DDU from Patna (by Kuchman), and 54 through Ganj Khawaja. So the
   "already apart" results are probably too kind to the last 4 km, and "merge" blames the wrong tracks.
 - This shows what the layout allows, not how it is used. The map does not give each track's
   direction or signalling, may contain mistakes, and has not been checked against a second source.
+
+## 9. What would it take to fix the line?
+
+**No short piece of track fixes this line. It is full along its whole length, not at one point.**
+This section adds the Patna line's trains on the last 4 km, and measures *time lost*: minutes a
+train arrives later than it would on an empty line with the same faults. Today, in this model, that
+is 114 hours a day. 140 goods trains a day each way, 30 random days.
+
+| Change | New track | Time lost removed | Passenger, min per train | Goods |
+|---|---|---|---|---|
+| Today | - | - | 10.0 | 21.0 |
+| **Fourth track, whole line** | 98 km | **84% ± 2** | 3.2 | 2.5 |
+| Trains 2 minutes apart, not 4 | none | 52% ± 2 | 5.2 | 9.8 |
+| 25% of goods trains sent another way | none here | 42% ± 3 | 6.0 | 15.8 |
+| Fourth track, half nearest DDU | 50.5 km | 39% ± 2 | 6.4 | 12.4 |
+| Goods trains at 75 km/h, not 55 | none | 34% ± 2 | 5.3 | 14.1 |
+| Trains 3 minutes apart, not 4 | none | 29% ± 2 | 7.3 | 14.8 |
+| 10% of goods trains sent another way | none here | 19% ± 2 | 8.2 | 18.9 |
+| Ganj Khawaja bypass, 50% of goods trains use it | 2.7 km | 7% ± 2 | 9.1 | 19.7 |
+| Two extra tracks for Patna trains into DDU | 8.6 km | 5% ± 2 | 8.9 | 20.5 |
+| 4 more platforms at DDU | - | 1% ± 0 | 9.4 | 21.0 |
+| One more loop per direction at every station | 26 km | none | 6.3 | 22.3 |
+
+![Big changes](experiments/results/big_changes.png)
+
+- **A fourth track pays back evenly.** Each km removes about 0.85% of the time lost. Building the
+  best places first, from DDU, or from Sasaram gives almost the same line. Halving the time lost
+  takes about 60 km of it.
+- **The bypass is the best value per km (about three times a fourth track), but it is small.**
+- **Without new track:** trains 3 minutes apart plus 25% of goods trains elsewhere removes 57% ± 2.
+- **A whole fourth track is about capacity.** With it, 260 goods trains a day each way lose less time
+  each (8 minutes) than 60 a day do now (10 minutes).
+- **DDU is where trains queue, not what limits the line.** Extra tracks and platforms there remove 5%
+  and 1%. This goes against H1 as a cause, although Patna trains are also given about twice as long
+  towards DDU as away from it (median 17 against 8 minutes for express trains), which supports H1.
+- **The order holds under 11 other sets of guesses** (100 to 170 goods trains, 45 to 65 km/h, 0 to 80
+  Patna goods trains, other gaps, other uses of the third track). The whole fourth track removes
+  78 to 88%, half of it 35 to 44%, trains one minute closer 23 to 37%, the bypass 5 to 13%.
+
+Be careful with this:
+- **The even payback partly follows from what we assumed:** every stretch has the same gap between trains, and
+  every station the same loops. A real weak spot, such as one badly signalled stretch, would not show.
+- Trains sent another way still need a path there. The freight corridor beside this line is
+  reported to be about 95% full.
+- Whether trains can really run 3 minutes apart here is unknown. No costs are compared.
+- An early version held goods trains for Patna trains that never come near them, which inflated the
+  time lost to 199 hours. It is fixed and tested.
 
 ## Limits
 
@@ -237,7 +284,7 @@ platform without two of them ever sharing a piece of track.
 - Sections 1 to 5 use one line per direction, without the third line that OpenStreetMap shows.
 - The dispatching rules were written for one track. A train they hold back may still leave by the
   third track, but they do not plan for it.
-- DDU is modelled only for trains from Sasaram. Trains from other lines also use its platforms.
+- DDU is modelled only for trains from Sasaram, and in section 9 from Patna. Trains from other lines also use its platforms.
 - Averages count every train equally and count early arrival as a gain.
 - "Where a wait started" follows the train to blame, step by step, and picks the longest overlap
   when there are several. It is a guide; the easing test is the evidence.

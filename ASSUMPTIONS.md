@@ -38,6 +38,19 @@ Anything not taken directly from a source goes here, before it is used in the co
 | Length of two extra loops | 2 km | Guess: 700 m of standing room each, plus the ends | 1.5 to 3 km |
 | Fourth track | Gives each direction a second track on that stretch; no extra room at the stations | Simplification. The map already shows four tracks on part of Ganj Khawaja-DDU | - |
 
+## Patna line and big changes (used in FINDINGS section 9)
+
+| What | Value | Reason | Plausible range |
+|---|---|---|---|
+| Junction with the Patna line | 4.3 km from DDU, two tracks for each direction from there | Measured on OpenStreetMap; how the tracks are shared out is a guess | - |
+| Patna passenger trains | 2016 timetable between Kuchman and DDU, 42 each way before removing clashes | Same source as the others | - |
+| Patna goods trains | 40 a day, each way, synthetic | Guess | 0 to 80 |
+| Crossing at the junction | Trains of the two lines never cut across each other | Simplification; the map shows one flyover | - |
+| Waiting to join | Patna trains wait beside our line, without limit | Simplification | - |
+| Fourth track through a station | Each direction gets its own second place there, when both neighbouring stretches have the track | Follows from building it through | - |
+| Trains closer together | The gap at DDU shrinks by the same amount | Simplification | - |
+| Goods trains sent another way | Chosen at random, and leave this model completely | The other route is not modelled | - |
+
 ## Station limits
 
 | Assumption | Value | Reason | Plausible range |

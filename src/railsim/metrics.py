@@ -77,8 +77,10 @@ def find_violations(corridor: Corridor, result: Result) -> list[str]:
                     problems.append(f"arrived too close together, {b}: {first} then {second}")
 
     # No station may hold more trains than it has tracks.
-    third = int(corridor.third_track)
-    limits = dict(zip(corridor.stations[1:-1], (1 + third + n for n in corridor.loops[1:-1])))
+    limits = {
+        corridor.stations[i]: 1 + corridor.loops[i] + (corridor.third_track or _fourth_at(corridor, i))
+        for i in range(1, len(corridor.stations) - 1)
+    }
     if corridor.platforms is not None:
         limits[ends] = corridor.platforms
     for station, limit in limits.items():
@@ -112,6 +114,11 @@ def find_violations(corridor: Corridor, result: Result) -> list[str]:
     return problems
 
 
+def _fourth_at(corridor: Corridor, station: int) -> bool:
+    """Does the fourth track run through this station?"""
+    return {station - 1, station} <= corridor.fourth_on
+
+
 def find_head_on(one: tuple[Corridor, Result], other: tuple[Corridor, Result]) -> list[str]:
     """Check a third track shared by both directions: never two ways at once."""
 
@@ -127,6 +134,8 @@ def find_head_on(one: tuple[Corridor, Result], other: tuple[Corridor, Result]) -
                         (result.departures[name][a], result.arrivals[name][b], name)
                     )
         for (name, station), cleared in result.third_stays.items():
+            if _fourth_at(corridor, corridor.stations.index(station)):
+                continue
             found[frozenset((station,))].append((result.arrivals[name][station], cleared, name))
         return found
 
@@ -138,6 +147,24 @@ def find_head_on(one: tuple[Corridor, Result], other: tuple[Corridor, Result]) -
                 if start < other_end and other_start < end:
                     problems.append(f"head-on, {'-'.join(sorted(place))}: {name} and {other_name}")
     return problems
+
+
+def time_lost(corridor: Corridor, train: Train, result: Result) -> int:
+    """Minutes lost to other trains and closed track, up to where the train leaves.
+
+    Compares its real arrival with the same journey on an empty line, with the same
+    late entry, longer stops and slow running. So it is never negative, and it is
+    the part of a delay that more track could remove.
+    """
+    end = len(corridor.stations) - 1 if train.end is None else train.end
+    time = train.ready
+    for i in range(train.start, end):
+        stop = train.stops.get(i)
+        if stop:
+            longer = stop.minutes + train.longer_stops.get(i, 0)
+            time = max(stop.not_before, time + longer)
+        time += train.run_times[i] + train.slow_runs.get(i, 0)
+    return result.arrivals[train.name][corridor.stations[end]] - time
 
 
 def find_broken_stops(corridor: Corridor, trains: list[Train], result: Result) -> list[str]:

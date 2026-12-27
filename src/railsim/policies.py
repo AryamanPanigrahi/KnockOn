@@ -72,8 +72,8 @@ def passenger_first(trains: list[Train], headway: int) -> Policy:
         for other in above[rank(train)]:
             if other.planned[0] >= my_arrival + headway:
                 break  # this one and all later ones enter too late to matter
-            if state.entered[other.name] >= segment:
-                continue  # already ahead
+            if state.entered[other.name] >= segment or not uses(other, segment):
+                continue  # already ahead, or never comes here
             reaches = expected_arrival(state, other, segment + 1)
             if reaches is not None and reaches < my_arrival + headway:
                 return other.name
@@ -95,7 +95,7 @@ def goods_first(trains: list[Train], headway: int) -> Policy:
         for other in goods:
             if other.planned[0] >= my_arrival + headway:
                 break
-            if state.entered[other.name] >= segment:
+            if state.entered[other.name] >= segment or not uses(other, segment):
                 continue
             reaches = expected_arrival(state, other, segment + 1)
             if reaches is None:
@@ -265,6 +265,11 @@ def least_total_delay(
         return passing[0][1] if best else None
 
     return policy
+
+
+def uses(train: Train, segment: int) -> bool:
+    """Some trains join or leave partway, so they never run on every segment."""
+    return train.start <= segment and (train.end is None or segment < train.end)
 
 
 def expected_arrival(state: State, train: Train, station: int) -> int | None:

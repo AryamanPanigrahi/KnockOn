@@ -125,6 +125,7 @@ class _Simulation:
         self.own = [_Stretch() for _ in range(self.last_station)]  # this direction's track
         self.third = third or (_ThirdTrack() if corridor.third_track else None)
         self.fourth = {segment: _Stretch() for segment in corridor.fourth_on}
+        self.fourth_standing: dict[str, str] = {}  # like _ThirdTrack.standing
         self.running_on: dict[str, _Stretch] = {}  # train -> the track it is on
         self.last_arrival: tuple[str, int] | None = None  # at the last station
         self.at_signal: dict[str, _Block] = {}  # at the end of a segment, not yet let in
@@ -222,6 +223,15 @@ class _Simulation:
             return self.fourth[segment]
         return self.third.stretches[frozenset(self.corridor.stations[segment : segment + 2])]
 
+    def _second_places(self, station: int) -> dict[str, str] | None:
+        """Who stands on the second track at each station, or None if there is none here.
+
+        Where the fourth track runs through a station, each direction has its own.
+        """
+        if station in self.fourth and station - 1 in self.fourth:
+            return self.fourth_standing
+        return self.third.standing if self.third else None
+
     def _why_not_enter(self, name: str, by_third: bool) -> _Why:
         """What stops the train from entering this track of the segment ahead."""
         station = self.reached[name]
@@ -230,8 +240,8 @@ class _Simulation:
         # 1. A train standing in the way that got here first. It may only be
         #    overtaken if it is in a loop, or on the other track.
         if by_third:
-            standing = self.third.standing if self.third else {}
-            ahead = standing.get(self.corridor.stations[station])
+            standing = self._second_places(station)
+            ahead = standing.get(self.corridor.stations[station]) if standing else None
             if ahead not in self.trains:
                 ahead = None  # nobody, or a train of the other direction, which is past
         else:
@@ -331,7 +341,7 @@ class _Simulation:
             self.free_loops[station] += 1
         elif self.standing[name].on_third:
             place = self.corridor.stations[station]
-            del self.third.standing[place]
+            del self._second_places(station)[place]
             self.result.third_stays[name, place] = self.now
         elif not self._outside(name, station):
             del self.main_line[station]
@@ -431,8 +441,9 @@ class _Simulation:
         """Where the train can stand: straight ahead, else a loop, else the other track."""
         free = {"main": station not in self.main_line, "loop": self._loop_free(name, station)}
         order = ["main", "loop"]
-        if self.third:
-            free["third"] = self.corridor.stations[station] not in self.third.standing
+        second = self._second_places(station)
+        if second is not None:
+            free["third"] = self.corridor.stations[station] not in second
             by_third = self.running_on[name] is not self.own[station - 1]
             order = ["third", "loop", "main"] if by_third else ["main", "loop", "third"]
         return next((place for place in order if free[place]), None)
@@ -449,13 +460,15 @@ class _Simulation:
         self.result.arrivals[name][self.corridor.stations[station]] = self.now
 
         if station == self.trains[name].end:
-            self.reached[name], self.since[name] = station, self.now
+            # Policies must see it as past everybody, not as standing here
+            self.entered[name] = self.reached[name] = self.last_station
+            self.since[name] = self.now
             return
         if station < self.last_station:
             if place == "loop":
                 self._take_loop(name, station)
             elif place == "third":
-                self.third.standing[self.corridor.stations[station]] = name
+                self._second_places(station)[self.corridor.stations[station]] = name
             else:
                 self.main_line[station] = name
             self._stand(name, station, in_loop=place == "loop")
