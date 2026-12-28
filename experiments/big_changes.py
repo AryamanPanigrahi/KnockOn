@@ -67,6 +67,9 @@ class World:
     gap: int = 5
     third: str = "shared"
     goods_speed: int = 55
+    # Weak stretches, as (stretch, value) pairs. Every track there is affected.
+    gaps: tuple[tuple[int, int], ...] = ()  # minutes between trains there
+    slow: tuple[tuple[int, float], ...] = ()  # running takes this many times as long
 
 
 _patna: pd.DataFrame | None = None
@@ -92,13 +95,19 @@ def simulate_plan(timetable: Timetable, world: World, plan: Plan, seed: int) -> 
             trains += patna_trains(
                 _patna, d, places, world.patna_goods, speed, scenario.goods_length, True, seed, 3
             )
-        fourth = {i if d == "W" else places - 2 - i for i in plan.fourth}
+        def here(i: int) -> int:  # the number of stretch i in this direction
+            return i if d == "W" else places - 2 - i
+
+        fourth = {here(i) for i in plan.fourth}
+        for i, times in world.slow:
+            trains = [_slower(t, here(i), times) for t in trains]
         headway = plan.headway or world.headway
         corridor = replace(
             corridor,
             fourth_on=corridor.fourth_on | fourth,
             third_track=world.third in (d, "shared"),
             headway=headway,
+            headway_at={here(i): minutes for i, minutes in world.gaps},
             arrival_gap=min(world.gap, headway + world.gap - world.headway),
             platforms=corridor.platforms + plan.platforms * (d == "W"),
             loops=tuple(n + plan.loops if n else 0 for n in corridor.loops),
@@ -110,8 +119,9 @@ def simulate_plan(timetable: Timetable, world: World, plan: Plan, seed: int) -> 
     else:  # the two directions do not affect each other
         results, problems = [simulate(*part) for part in parts], []
     row = {"seed": seed}
-    for d, (corridor, trains, _), result in zip("WE", parts, results):
-        problems += find_violations(corridor, result) + find_broken_stops(corridor, trains, result)
+    oncoming = results[::-1] if world.third == "shared" else [None, None]
+    for d, (corridor, trains, _), result, other in zip("WE", parts, results, oncoming):
+        problems += find_violations(corridor, result, other) + find_broken_stops(corridor, trains, result)
         for train in trains:
             if not train.name.endswith("/1"):
                 continue
@@ -120,9 +130,22 @@ def simulate_plan(timetable: Timetable, world: World, plan: Plan, seed: int) -> 
             lost = time_lost(corridor, train, result)
             row[f"{kind}_{d}"] = row.get(f"{kind}_{d}", 0) + lost
             row[f"n_{kind}_{d}"] = row.get(f"n_{kind}_{d}", 0) + 1
+        for wait in result.waits:
+            if wait.blocked_by and wait.train.endswith("/1"):
+                # Someone waiting at a station is waiting for the stretch ahead
+                at = corridor.stations.index(wait.place.split("-")[0])
+                stretch = at if d == "W" else places - 2 - at
+                key = f"wait_{stretch}"
+                row[key] = row.get(key, 0) + wait.end - wait.start
     if problems:
         raise RuntimeError(f"{plan} {seed}: {len(problems)} broken rules, first: {problems[0]}")
     return row
+
+
+def _slower(train, stretch: int, times: float):
+    runs = list(train.run_times)
+    runs[stretch] = round(runs[stretch] * times)
+    return replace(train, run_times=tuple(runs))
 
 
 def _draw(train, seed: int) -> float:

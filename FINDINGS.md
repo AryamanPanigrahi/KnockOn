@@ -233,7 +233,8 @@ platform without two of them ever sharing a piece of track.
 
 ## 9. What would it take to fix the line?
 
-**No short piece of track fixes this line. It is full along its whole length, not at one point.**
+**If every stretch is equally good, no short piece of track fixes this line: it is full along its
+whole length, not at one point.** Section 10 drops that assumption, and place then matters a lot.
 This section adds the Patna line's trains on the last 4 km, and measures *time lost*: minutes a
 train arrives later than it would on an empty line with the same faults. Today, in this model, that
 is 114 hours a day. 140 goods trains a day each way, 30 random days.
@@ -271,12 +272,42 @@ is 114 hours a day. 140 goods trains a day each way, 30 random days.
 
 Be careful with this:
 - **The even payback partly follows from what we assumed:** every stretch has the same gap between trains, and
-  every station the same loops. A real weak spot, such as one badly signalled stretch, would not show.
+  every station the same loops. A real weak spot would not show; section 10 tests that.
 - Trains sent another way still need a path there. The freight corridor beside this line is
   reported to be about 95% full.
 - Whether trains can really run 3 minutes apart here is unknown. No costs are compared.
 - An early version held goods trains for Patna trains that never come near them, which inflated the
   time lost to 199 hours. It is fixed and tested.
+
+## 10. What if some stretches are weaker?
+
+**Then a short build in the right place wins clearly, and waiting time shows where that is.**
+The weak stretches here are invented: the real gap between trains on each stretch is not public.
+
+One weak stretch, average of three places (5 to 9 km long), 10 days. Normal gap between trains is 4 minutes:
+
+| Weak stretch | Hours lost a day | Fourth track there removes | Saved per km there | Saved per km elsewhere |
+|---|---|---|---|---|
+| None | 113 | 6% | 0.8 h | 0.8 h |
+| 6 min between trains | 126 | 13% | 2.1 h | 1.0 h |
+| 8 min | 144 | 18% | 3.6 h | 1.1 h |
+| 10 min | 188 | 32% | **8.1 h** | 0.8 h |
+| Trains run 50% slower | 120 | 10% | 1.7 h | 1.1 h |
+
+![Weak stretches](experiments/results/weak_stretches.png)
+
+- **One bad stretch hurts the whole line.** At 10 minutes, 75 of 188 hours a day come from that
+  stretch alone. Bringing its signalling back to normal saves all 75 without new track, more than
+  a fourth track there (61 hours).
+- **Look for the most waiting per km.** On ten made-up lines where every stretch had its own gap
+  (3 to 8 minutes), we chose the stretch with the most waiting per km on some days and measured the
+  saving on others. It removed 1.9 ± 0.4% per km, against 0.9 ± 0.3% for an average stretch, and
+  beat the average on all 10 lines. Always building nearest DDU gave 0.7 ± 0.5%.
+- **So the useful question for the real line is which stretch has the longest gap between trains.**
+  Real waiting times per stretch would answer it. We have neither.
+
+Not tested: weak stations, several very bad stretches together, or other traffic levels. The
+passenger-first rule still plans with the normal 4-minute gap.
 
 ## Limits
 

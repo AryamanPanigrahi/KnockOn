@@ -3,6 +3,8 @@
 Line A - B - C. Trains keep 4 minutes apart on the same track.
 """
 
+from dataclasses import replace
+
 import pytest
 
 from railsim.data import RAW_DIR, load_schedule
@@ -155,3 +157,23 @@ def test_whole_days_break_no_rule_and_waste_no_time():
         assert waited["W", rule]["E"] == waited["none", rule]["E"]
         for direction in "WE":
             assert waited["shared", rule][direction] < waited["none", rule][direction]
+
+
+def test_no_gap_is_needed_after_a_train_the_other_way():
+    """West1 clears the shared stretch at 5, East runs 5 to 8, West2 enters at 8.
+
+    That is 8 minutes after West1 entered, with a 10-minute gap: allowed only because
+    East came between.
+    """
+    west = Corridor(tuple("AB"), (0, 0), "automatic", 10, third_track=True)
+    east = replace(west, stations=tuple("BA"))
+    one = Result(
+        arrivals={"West1": {"B": 5}, "West2": {"B": 13}},
+        departures={"West1": {"A": 0}, "West2": {"A": 8}},
+        third_runs={("West1", "A"), ("West2", "A")},
+    )
+    two = Result({"East": {"A": 8}}, {"East": {"B": 5}}, third_runs={("East", "B")})
+    assert find_violations(west, one, two) == []
+    assert "too close together" in find_violations(west, one)[0]
+    late = Result({"East": {"A": 9}}, {"East": {"B": 5}}, third_runs={("East", "B")})
+    assert "too close together" in find_violations(west, one, late)[0]

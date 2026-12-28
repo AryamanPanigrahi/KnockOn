@@ -49,6 +49,7 @@ Anything not taken directly from a source goes here, before it is used in the co
 | Waiting to join | Patna trains wait beside our line, without limit | Simplification | - |
 | Fourth track through a station | Each direction gets its own second place there, when both neighbouring stretches have the track | Follows from building it through | - |
 | Trains closer together | The gap at DDU shrinks by the same amount | Simplification | - |
+| Weak stretches (FINDINGS section 10) | One stretch with 6, 8 or 10 min between trains, or 50% slower; or every stretch drawn from 3, 4, 4, 5, 6 and 8 min | Invented, to see what would follow. 10 min is about one goods train at a time | - |
 | Goods trains sent another way | Chosen at random, and leave this model completely | The other route is not modelled | - |
 
 ## Station limits

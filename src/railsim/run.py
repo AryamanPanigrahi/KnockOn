@@ -61,8 +61,8 @@ def run_both(
         parts.append((corridor, trains, make_policy(policy, corridor, trains)))
     results = simulate_pair(*parts)
     done = [(corridor, trains, r) for (corridor, trains, _), r in zip(parts, results)]
-    for corridor, trains, result in done:
-        _check(find_violations(corridor, result) + find_broken_stops(corridor, trains, result))
+    for (corridor, trains, result), oncoming in zip(done, results[::-1]):
+        _check(find_violations(corridor, result, oncoming) + find_broken_stops(corridor, trains, result))
     _check(find_head_on(*((corridor, result) for corridor, _, result in done)))
     return dict(zip(("W", "E"), done))
 

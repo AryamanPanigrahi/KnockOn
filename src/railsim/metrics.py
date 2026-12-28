@@ -35,8 +35,24 @@ def exit_delays(corridor: Corridor, trains: list[Train], result: Result) -> pd.D
     return table
 
 
-def find_violations(corridor: Corridor, result: Result) -> list[str]:
-    """Check the log itself, without trusting the engine. An empty list means valid."""
+def find_violations(
+    corridor: Corridor, result: Result, oncoming: Result | None = None
+) -> list[str]:
+    """Check the log itself, without trusting the engine. An empty list means valid.
+
+    `oncoming` is the other direction's result if both share a third track. After a
+    train has come the other way the stretch was empty, so no gap is needed there.
+    """
+
+    def came_between(a: str, b: str, cleared: int, entered: int) -> bool:
+        return oncoming is not None and any(
+            (name, b) in oncoming.third_runs
+            and cleared <= times[b]
+            and oncoming.arrivals[name][a] <= entered
+            for name, times in oncoming.departures.items()
+            if b in times
+        )
+
     problems = []
     ends = corridor.stations[-1]
     orders = []  # per segment: {True (third track) or False: trains in order of entry}
@@ -53,7 +69,8 @@ def find_violations(corridor: Corridor, result: Result) -> list[str]:
         if by_track[True] and not (corridor.third_track or segment in corridor.fourth_on):
             problems.append(f"used a third track that is not there, {a}-{b}")
         orders.append({third: [name for _, _, name in on] for third, on in by_track.items()})
-        for on_track in by_track.values():
+        for third, on_track in by_track.items():
+            shared = third and corridor.third_track and segment not in corridor.fourth_on
             for (out1, in1, first), (out2, in2, second) in zip(on_track, on_track[1:]):
                 where = f"{a}-{b}: {first} then {second}"
                 if in2 < in1:
@@ -61,7 +78,8 @@ def find_violations(corridor: Corridor, result: Result) -> list[str]:
                 if corridor.rule == "absolute" and out2 < in1:
                     problems.append(f"two trains on one segment, {where}")
                 if corridor.rule == "automatic":
-                    if min(out2 - out1, in2 - in1) < corridor.headway_on(segment):
+                    too_close = min(out2 - out1, in2 - in1) < corridor.headway_on(segment)
+                    if too_close and not (shared and came_between(a, b, in1, out2)):
                         problems.append(f"too close together, {where}")
                 if b == ends and in2 - in1 < corridor.arrival_gap:
                     problems.append(f"arrived too close together, {b}: {first} then {second}")
