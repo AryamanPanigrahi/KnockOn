@@ -50,6 +50,7 @@ Anything not taken directly from a source goes here, before it is used in the co
 | Fourth track through a station | Each direction gets its own second place there, when both neighbouring stretches have the track | Follows from building it through | - |
 | Trains closer together | The gap at DDU shrinks by the same amount | Simplification | - |
 | Weak stretches (FINDINGS section 10) | One stretch with 6, 8 or 10 min between trains, or 50% slower; or every stretch drawn from 3, 4, 4, 5, 6 and 8 min | Invented, to see what would follow. 10 min is about one goods train at a time | - |
+| Kudra-Sasaram signalling (FINDINGS section 11) | 5 min, 6 min, or one goods train at a time (6 to 9 min) between trains, on all tracks | Whether automatic signals are missing there is inferred from news reports; the gap is a guess | 4 to 9 min |
 | Goods trains sent another way | Chosen at random, and leave this model completely | The other route is not modelled | - |
 
 ## Station limits

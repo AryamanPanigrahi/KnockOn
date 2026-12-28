@@ -304,10 +304,39 @@ One weak stretch, average of three places (5 to 9 km long), 10 days. Normal gap 
   saving on others. It removed 1.9 ± 0.4% per km, against 0.9 ± 0.3% for an average stretch, and
   beat the average on all 10 lines. Always building nearest DDU gave 0.7 ± 0.5%.
 - **So the useful question for the real line is which stretch has the longest gap between trains.**
-  Real waiting times per stretch would answer it. We have neither.
+  Real waiting times per stretch would answer it. Section 11 looks for clues.
 
 Not tested: weak stations, several very bad stretches together, or other traffic levels. The
 passenger-first rule still plans with the normal 4-minute gap.
+
+## 11. Where is the real weak stretch?
+
+**The best candidate is Kudra to Sasaram, 25 km, where automatic signalling may still be missing.
+This is not confirmed.** It rests on one news report and on finding nothing about the rest.
+
+- In November 2022 East Central Railway invited bids for automatic signalling from DDU to Sonnagar,
+  which includes our whole line ([tender notice](https://www.tenderdetail.com/Indian-Tenders/TenderNotice/35039047/78a1a00731b9dc25f062f7ec9068a561), Rs 153.86 crore).
+- In June 2026 it was reported working from DDU to Kudra, and from Sasaram to Rafiganj
+  ([RailPost](https://www.railpost.in/ecr-ddu-mandal-muthani-station-par-electronic-interlocking-tathha-bhabhua-kudra-khand-mein-automatic-signalling-commission/)).
+  The report does not mention Kudra-Sasaram. We found no later report, up to December 2026.
+
+If the signals there are still the old kind, the model gives (30 days, both directions):
+
+| Gap between trains, Kudra-Sasaram (4 min elsewhere) | Hours lost a day | Finish the signals | Fourth track there, 25.3 km | Fourth track near DDU, 25.2 km | Bypass, 50% |
+|---|---|---|---|---|---|
+| 5 min | 126 | 10% | 26% | 19% | 5% |
+| 6 min | 141 | 19% | 31% | 17% | 6% |
+| One goods train at a time (6 to 9 min) | 198 | **43%** | 45% | 12% | 4% |
+
+- **Finishing the signals needs no new track** and, if trains must run one at a time there, saves
+  almost as much as 25 km of fourth track. If the gap is already near 5 minutes, it saves little.
+- The four stretches from Kudra to Sasaram then have the most waiting per km, so real waiting times could confirm it.
+- **The 2016 timetable points elsewhere.** Its spare time is between Bhabua Road and DDU, and only
+  towards DDU: 2.5 to 5.4 minutes a stretch, against 0.8 to 1.4 between Sasaram and Bhabua Road,
+  and 0.4 to 1.6 the other way. Track or signals would slow both directions, so this looks like
+  allowance for the queue into DDU. It is also from long before the new signals.
+- Timetable gaps between trains cannot show the signalling, because trains of different weekdays
+  overlap. OpenStreetMap has no signals mapped here.
 
 ## Limits
 

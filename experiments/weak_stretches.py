@@ -2,6 +2,7 @@
 
     python experiments/weak_stretches.py one       one weak stretch, several severities
     python experiments/weak_stretches.py uneven    ten made-up lines, every stretch different
+    python experiments/weak_stretches.py real      the likely real gap, Kudra to Sasaram
     python experiments/weak_stretches.py chart     draw weak_stretches.png from the saved tables
 Add --show to print a saved table without running anything.
 
@@ -10,11 +11,14 @@ invented. They show what WOULD follow, not what the real line looks like.
 """
 
 import argparse
+import math
 import random
 
 import pandas as pd
 from big_changes import KMS, LINE, Plan, World, fourth, run, total
 from common import INK, MUTED, RESULTS, interval, plt, tidy_axis
+
+from railsim.data import STATIONS
 
 DAYS = range(10)
 PLACES = (2, 7, 11)  # near Sasaram, in the middle, near DDU
@@ -179,7 +183,50 @@ def chart() -> None:
     plt.close(figure)
 
 
-STAGES = {"one": (one, show_one), "uneven": (uneven, show_uneven)}
+# Reports say automatic signalling runs from DDU to Kudra, and from Sasaram eastwards (June
+# 2026). Between Kudra and Sasaram no report was found. How far apart trains run there is
+# a guess, so try three. "One at a time" is how long a goods train needs for each stretch.
+KUDRA_SASARAM = (0, 1, 2, 3)  # 25.3 km
+NEAR_DDU = (10, 11, 12)  # 25.2 km, to compare the same length of track
+OLD_SIGNALS = {
+    "5 min": (5, 5, 5, 5),
+    "6 min": (6, 6, 6, 6),
+    "One at a time": tuple(math.ceil(KMS[i] / 55 * 60) for i in KUDRA_SASARAM),
+}
+
+
+def real() -> pd.DataFrame:
+    jobs = {"signals finished|today": (World(), Plan())}
+    for name, minutes in OLD_SIGNALS.items():
+        world = World(gaps=tuple(zip(KUDRA_SASARAM, minutes)))
+        jobs[f"{name}|today"] = (world, Plan())
+        jobs[f"{name}|fourth Kudra-Sasaram"] = (world, fourth(*KUDRA_SASARAM))
+        jobs[f"{name}|fourth near DDU"] = (world, fourth(*NEAR_DDU))
+        jobs[f"{name}|bypass"] = (world, Plan(bypass=0.5))
+    runs = run(jobs, range(30))
+    runs[["signals", "build"]] = runs["plan"].str.split("|", expand=True)
+    return runs
+
+
+def show_real(runs: pd.DataFrame) -> None:
+    runs = runs.assign(hours=total(runs) / 60)
+    finished = runs[runs["signals"] == "signals finished"]
+    rows = []
+    for name in OLD_SIGNALS:
+        g = pd.concat([runs[runs["signals"] == name], finished.assign(build="finish the signals")])
+        hours = g.pivot(index="seed", columns="build", values="hours")
+        waits = g[g["build"] == "today"].mean(numeric_only=True)
+        per_km = {i: waits[f"wait_{i}"] / KMS[i] for i in range(LINE)}
+        print(f"\n{name}: {hours['today'].mean():.0f} hours lost a day. Most waiting per km: "
+              + ", ".join(f"{STATIONS[i]}-{STATIONS[i + 1]}" for i in sorted(per_km, key=per_km.get)[:-5:-1]))
+        for build in hours.columns.drop("today"):
+            saved = hours["today"] - hours[build]
+            rows.append({"signals": name, "build": build, "hours_saved": saved.mean(), "ci": interval(saved),
+                         "cut_%": 100 * saved.mean() / hours["today"].mean()})
+    print("\n" + pd.DataFrame(rows).round(1).to_string(index=False))
+
+
+STAGES = {"real": (real, show_real), "one": (one, show_one), "uneven": (uneven, show_uneven)}
 
 
 def main() -> None:
